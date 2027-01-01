@@ -64,6 +64,15 @@ describe('story machine', () => {
     expect(reduce(s, { type: 'dismiss' })).toMatchObject({ phase: 'play', verses: [] });
   });
 
+  it('starts a step again when the player is caught, and only while playing', () => {
+    let s = finishStep(startBeat(beatIndex('loaves')));
+    s = reduce(reduce(s, { type: 'act', target: 4 }), { type: 'settle', target: 4 });
+    const again = reduce(reduce(s, { type: 'act', target: 1 }), { type: 'caught' });
+    expect(again).toMatchObject({ phase: 'play', step: s.step, done: [], acting: null });
+    const card: StoryState = { ...s, phase: 'verse', verses: ['gather'] };
+    expect(reduce(card, { type: 'caught' })).toBe(card);
+  });
+
   it('reports a step as past only after it is finished', () => {
     const s = startBeat(beatIndex('catch'));
     expect(isPast(s, 'hear')).toBe(false);
@@ -79,13 +88,14 @@ describe('progress', () => {
     expect(afterChapter({ furthest: 4, resume: 4 }, 0)).toEqual({ furthest: 4, resume: 1 });
   });
   it('starts over after the ending', () => {
-    expect(afterChapter({ furthest: 4, resume: 4 }, 4)).toEqual({ furthest: 4, resume: 0 });
+    const last = BEATS.length - 1;
+    expect(afterChapter({ furthest: last, resume: last }, last)).toEqual({ furthest: last, resume: 0 });
   });
 });
 
 describe('beat data', () => {
-  it('keeps the five beats of slice 1 in story order', () => {
-    expect(BEATS.map((b) => b.id)).toEqual(['night', 'catch', 'loaves', 'pentecost', 'church']);
+  it('keeps the beats in story order', () => {
+    expect(BEATS.map((b) => b.id)).toEqual(['night', 'catch', 'loaves', 'pentecost', 'church', 'prison']);
   });
 
   it('fills twelve baskets', () => {

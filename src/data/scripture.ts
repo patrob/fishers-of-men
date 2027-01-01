@@ -35,6 +35,7 @@ export const VERSES = {
     [4, 'They were all filled with the Holy Spirit, and began to speak with other languages, as the Spirit gave them the ability to speak.']),
   whoever: said('peter', v('acts', 'Acts 2:21', 2, [21, 'It will be that whoever will call on the name of the Lord will be saved.'])),
   threeThousand: v('acts', 'Acts 2:41', 2, [41, 'Then those who gladly received his word were baptized. There were added that day about three thousand souls.']),
+  boldness: v('acts', 'Acts 4:31', 4, [31, 'When they had prayed, the place was shaken where they were gathered together. They were all filled with the Holy Spirit, and they spoke the word of God with boldness.']),
   everyNation: said('peter', v('acts', 'Acts 10:34–35', 10,
     [34, '“Truly I perceive that God doesn’t show favoritism;'],
     [35, 'but in every nation he who fears him and works righteousness is acceptable to him.'])),
@@ -42,6 +43,12 @@ export const VERSES = {
   atHome: v('acts', 'Acts 2:46–47', 2,
     [46, 'breaking bread at home, they took their food with gladness and singleness of heart,'],
     [47, 'praising God, and having favor with all the people. The Lord added to the assembly day by day those who were being saved.']),
+  angel: v('acts', 'Acts 12:7', 12, [7, 'And behold, an angel of the Lord stood by him, and a light shone in the cell. He struck Peter on the side, and woke him up, saying, “Stand up quickly!” His chains fell off his hands.']),
+  ironGate: v('acts', 'Acts 12:10', 12, [10, 'When they were past the first and the second guard, they came to the iron gate that leads into the city, which opened to them by itself. They went out, and went down one street, and immediately the angel departed from him.']),
+  rhoda: v('acts', 'Acts 12:13–14', 12,
+    [13, 'When Peter knocked at the door of the gate, a servant girl named Rhoda came to answer.'],
+    [14, 'When she recognized Peter’s voice, she didn’t open the gate for joy, but ran in, and reported that Peter was standing in front of the gate.']),
+  ledOut: v('acts', 'Acts 12:16', 12, [16, 'But Peter continued knocking. When they had opened, they saw him, and were amazed.']),
 } as const satisfies Record<string, Verse>;
 
 export type VerseId = keyof typeof VERSES;

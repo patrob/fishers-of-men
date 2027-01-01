@@ -26,6 +26,7 @@ const MODES = [
   { notes: ['G3', 'B3', 'D4', 'E4', 'G4', 'A4', 'B4'], every: 0.75, air: 700 },
   { notes: ['E3', 'B3', 'E4', 'F#4', 'G#4', 'B4', 'C#5'], every: 0.8, air: 620 },
   { notes: ['A2', 'E3', 'A3', 'C#4', 'E4', 'F#4', 'A4'], every: 0.9, air: 380 },
+  { notes: ['C3', 'G3', 'Bb3', 'C4', 'Eb4', 'F4'], every: 1.7, air: 260 },
 ];
 
 /** Call on every tap: it starts sound the first time, and wakes it after a phone call, Siri or a locked screen. */

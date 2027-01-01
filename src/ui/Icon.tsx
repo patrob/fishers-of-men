@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { IconId } from '../data/beats';
 
-export type UiIcon = IconId | 'play' | 'speaker' | 'sound' | 'muted' | 'lock' | 'home' | 'again' | 'check';
+export type UiIcon = IconId | 'play' | 'speaker' | 'sound' | 'muted' | 'lock' | 'home' | 'again' | 'check' | 'jump' | 'climb' | 'run' | 'log' | 'low' | 'medium' | 'high' | 'eye';
 
 const FISH = <path d="M4 24c8-12 22-12 30 0l9-8v16l-9-8C26 36 12 36 4 24Zm9-3.2a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z" fillRule="evenodd" />;
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -22,6 +22,18 @@ const ICONS: Record<UiIcon, ReactNode> = {
   heart: <path d="M24 42C12 33 4 26 4 16 4 9 9 5 15 5c4 0 7 2 9 6 2-4 5-6 9-6 6 0 11 4 11 11 0 10-8 17-20 26Z" />,
   house: <path d="M6 14h36v5h-3v23H29V29a5 5 0 0 0-10 0v13H9V19H6v-5Zm8-7h20v4H14V7Z" />,
   sun: <><circle cx="24" cy="24" r="9" /><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" {...line} /></>,
+  dove: <path d="M44 13c-3 0-5 1-7 3-1-4-5-6-9-5-3 1-5 4-5 7C17 15 11 10 8 4c-3 8-1 16 5 21-3 0-6-1-9-3 1 8 8 13 16 14-3 3-7 5-12 6 16 4 31-4 32-20l4-9Zm-10 2a1.800 1.800 0 1 1 0 3.600 1.800 1.800 0 0 1 0-3.600Z" fillRule="evenodd" />,
+  hide: <path d="M24 3c9 0 14 8 15 18l4 22H5l4-22C10 11 15 3 24 3Zm0 9c-5 0-8 5-8 10s3 10 8 10 8-5 8-10-3-10-8-10Zm-4 8h3v4h-3v-4Zm5 0h3v4h-3v-4Z" fillRule="evenodd" />,
+  chain: <g {...line} strokeWidth={4.500}><path d="M20 28l8-8M17 21l-6 6a7 7 0 0 0 10 10l6-6M31 27l6-6A7 7 0 0 0 27 11l-6 6" /></g>,
+  knock: <path d="M8 4h24v40H8V4Zm17 18a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5ZM36 14l8-4-6 9 7 2-8 4v-11Z" fillRule="evenodd" />,
+  jump: <g {...line} strokeWidth={5}><path d="M24 34V9M13 19 24 8l11 11M11 42h26" /></g>,
+  climb: <><path d="M4 44V30h13V18h13V6h14v38H4Z" opacity=".45" /><path d="M8 24 24 8M14 7h11v11" {...line} /></>,
+  run: <><circle cx="31" cy="8" r="5" /><path d="M14 18l10-4 7 8 8 1M25 16l-5 13 9 5-3 11M19 30l-5 7H5" {...line} strokeWidth={5} /></>,
+  log: <path d="M10 4h22l7 7v33H10V4Zm6 12v4h17v-4H16Zm0 9v4h17v-4H16Zm0 9v4h11v-4H16Z" fillRule="evenodd" />,
+  low: <><rect x="6" y="28" width="9" height="14" rx="2" /><rect x="19.5" y="18" width="9" height="24" rx="2" opacity=".3" /><rect x="33" y="6" width="9" height="36" rx="2" opacity=".3" /></>,
+  medium: <><rect x="6" y="28" width="9" height="14" rx="2" /><rect x="19.5" y="18" width="9" height="24" rx="2" /><rect x="33" y="6" width="9" height="36" rx="2" opacity=".3" /></>,
+  high: <><rect x="6" y="28" width="9" height="14" rx="2" /><rect x="19.5" y="18" width="9" height="24" rx="2" /><rect x="33" y="6" width="9" height="36" rx="2" /></>,
+  eye: <path d="M24 10c11 0 18 8 21 14-3 6-10 14-21 14S6 30 3 24c3-6 10-14 21-14Zm0 5a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" fillRule="evenodd" />,
   play: <path d="M14 7c0-2 2-3 4-2l22 16c2 1.500 2 4.500 0 6L18 43c-2 1-4 0-4-2V7Z" />,
   speaker: <><path d="M5 18h8L25 8v32L13 30H5V18Z" /><path d="M31 17c4 4 4 10 0 14M37 11c7 7 7 19 0 26" {...line} strokeWidth={3.500} /></>,
   sound: <path d="M18 8l24-5v28a7 6 0 1 1-4-5.400V13l-16 3.300V36a7 6 0 1 1-4-5.400V8Z" />,

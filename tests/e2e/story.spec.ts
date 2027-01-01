@@ -6,8 +6,9 @@ import { open, playChapter, state } from './play';
 // One test per chapter, so they can run side by side. Each ends by pressing Next into the following
 // chapter, so together they cover the whole road from the night boat to the ending.
 for (const [i, beat] of BEATS.entries()) {
-  test(`chapter ${i + 1}, ${beat.title}, plays to its end`, async ({ page, hasTouch }) => {
-    const seen = await open(page);
+  test(`chapter ${i + 1}, ${beat.title}, plays to its end`, async ({ page, hasTouch }, { project }) => {
+    // Between them the three browsers play every picture quality: Low here, and by default High in WebKit and Medium on the iPad.
+    const seen = await open(page, project.name === 'chromium' ? '&quality=low' : '');
     if (i === 0) {
       await page.getByRole('button', { name: 'Play', exact: true }).click();
       await page.getByRole('button', { name: 'Start', exact: true }).click();

@@ -1,22 +1,33 @@
-import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useRef } from 'react';
 import { TUNING } from '../data/tuning';
 import { liveTargets, stepOf } from '../game/machine';
-import { autopilot, clock, player } from '../game/runtime';
-import { useGame } from '../game/store';
+import { autopilot, checkpoint, clock, player, readPad } from '../game/runtime';
+import { pressKey, useGame } from '../game/store';
+
+/** How far above or below a target still counts as being there. */
+const LEVEL = 1.6;
 
 /** Turns where the player is and how much time has passed into story events. Draws nothing. */
 export function Director() {
+  const leg = useRef({ step: '', at: 0 });
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, TUNING.maxFrame);
-    const { screen, story, run, send, setNear } = useGame.getState();
+    readPad(dt, pressKey);
+    const { screen, story, run, caught, panel, send, setNear } = useGame.getState();
     const step = stepOf(story);
-    autopilot.x = autopilot.y = 0;
-    if (screen !== 'play' || story.phase !== 'play' || !step || player.run !== run) {
+    autopilot.x = autopilot.z = 0;
+    autopilot.up = false;
+    if (screen !== 'play' || story.phase !== 'play' || !step || player.run !== run || panel) {
       setNear(null);
       clock.action = 0;
       return;
+    }
+    const key = `${run}:${story.step}:${caught}`;
+    if (leg.current.step !== key) {
+      // A new step, or the same one again after being caught.
+      if (!leg.current.step.startsWith(`${run}:${story.step}:`)) Object.assign(checkpoint, { x: player.x, y: player.y, z: player.z, heading: player.heading });
+      leg.current = { step: key, at: 0 };
     }
     if (story.acting !== null || step.kind === 'wait') {
       clock.action += dt / (step.seconds ?? 1);
@@ -38,44 +49,20 @@ export function Director() {
       }
     }
     if (best < 0) return setNear(null);
-    const [x, z] = step.targets[best]!;
-    if (bestDistance > (step.radius ?? 1.5)) {
-      autopilot.x = (x - player.x) / bestDistance;
-      autopilot.y = -(z - player.z) / bestDistance;
-      setNear(null);
-    } else if (step.kind === 'goto') {
-      send({ type: 'settle', target: best });
-    } else {
-      setNear(best);
+    const [x, z, y] = step.targets[best]!;
+    if (bestDistance <= (step.radius ?? 1.5) && (y === undefined || Math.abs(y - player.y) < LEVEL) && player.move === 'ground') {
+      if (step.kind === 'goto') send({ type: 'settle', target: best });
+      else setNear(best);
+      return;
     }
-  });
-  return null;
-}
-
-const want = new Vector3();
-const look = new Vector3();
-
-/** A steady camera behind and above the player. It never rotates, so "up" on the stick is always "up" on screen. */
-export function FollowCamera({ height = 8, back = 10.5, ahead = 4.6 }: { height?: number; back?: number; ahead?: number }) {
-  const { camera, size } = useThree();
-  const at = useRef(new Vector3());
-  const ready = useRef(false);
-  const gaze = useRef(ahead);
-  useEffect(() => {
-    if (!(camera instanceof PerspectiveCamera)) return;
-    camera.fov = size.width < size.height ? 62 : 46;
-    camera.updateProjectionMatrix();
-  }, [camera, size]);
-  useFrame((_, dt) => {
-    want.set(player.x * 0.92, 0, player.z);
-    if (ready.current) at.current.lerp(want, 1 - Math.exp(-4.5 * dt));
-    else at.current.copy(want);
-    ready.current = true;
-    // While a verse is open, tip down so the people stay above the card.
-    const goal = useGame.getState().story.phase === 'verse' ? ahead - 6.5 : ahead;
-    gaze.current += (goal - gaze.current) * (1 - Math.exp(-3 * dt));
-    camera.position.set(at.current.x, height, at.current.z + back);
-    camera.lookAt(look.set(at.current.x, 1.5, at.current.z - gaze.current));
+    setNear(null);
+    const stop = step.via?.[leg.current.at];
+    if (stop && Math.hypot(stop[0] - player.x, stop[1] - player.z) < 1.2 && Math.abs((stop[2] ?? 0) - player.y) < LEVEL && player.move === 'ground') leg.current.at += 1;
+    const [gx, gz, gy = 0] = step.via?.[leg.current.at] ?? [x, z, y];
+    const d = Math.hypot(gx - player.x, gz - player.z) || 1;
+    autopilot.x = (gx - player.x) / d;
+    autopilot.z = (gz - player.z) / d;
+    autopilot.up = gy > player.y + 0.5 || player.y > 1;
   });
   return null;
 }

@@ -1,14 +1,46 @@
 export const TUNING = {
-  walkSpeed: 4.4,
+  walkSpeed: 3.9,
+  sprintSpeed: 6.6,
+  jumpSpeed: 5.4,
   boatSpeed: 5,
   boatAccel: 1.6,
   boatTurn: 3,
   /** The joystick ignores pushes smaller than this. */
   deadZone: 0.12,
-  /** Pixel ratio is capped here and steps down if the frame rate drops. */
-  dprSteps: [1, 1.25, 1.5],
   /** Longest slice of time one frame may simulate, in seconds. */
   maxFrame: 0.1,
   /** A verse or chapter card ignores presses for this long, so a child mashing the button still sees it. */
   cardHoldSeconds: 1,
+  climb: {
+    /** How close a wall must be, from the middle of the body. */
+    reach: 0.72,
+    speed: 2.5,
+    /** Walls lower than this are vaulted in one move. */
+    vault: 1.35,
+    /** Nothing taller than this can be climbed. */
+    highest: 13,
+    /** Seconds of pushing against a wall before climbing starts by itself. */
+    pushSeconds: 0.35,
+    mantleSeconds: 0.55,
+  },
+  /** Running off an edge leaps if there is something to land on within this many metres. */
+  leap: 4.2,
+  camera: { walk: 4.4, boat: 9, lookSpeed: 0.0042, touchSpeed: 0.0062, padSpeed: 2.6, turnWithStick: 0.5 },
+  stealth: {
+    range: 9.5,
+    /** Guards rarely look up. */
+    roofRange: 3.4,
+    /** Cosine of half the angle a guard can see. */
+    cone: 0.77,
+    /** Seconds to be spotted at arm's length and at full range. */
+    nearSeconds: 0.55,
+    farSeconds: 2.2,
+    forgetSeconds: 1.6,
+    guardSpeed: 1.25,
+    pauseSeconds: 2.4,
+    /** This many townspeople within `blendRadius` hide you. */
+    blendPeople: 3,
+    blendRadius: 2.3,
+    caughtSeconds: 1.8,
+  },
 } as const;

@@ -2,21 +2,24 @@ import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { ACESFilmicToneMapping } from 'three';
 import type { BeatId } from '../data/beats';
-import { TUNING } from '../data/tuning';
 import { countFrame, debug, fomHook } from '../game/debug';
 import { warn } from '../game/log';
 import { beatOf } from '../game/machine';
+import { usePreset, useSettings } from '../game/settings';
 import { useGame, useStory } from '../game/store';
 import { Director } from './Director';
+import { Cast } from './people/Cast';
 
 const load = {
   lake: () => import('../beats/Lake'),
   loaves: () => import('../beats/Loaves'),
   pentecost: () => import('../beats/Pentecost'),
   church: () => import('../beats/Church'),
+  prison: () => import('../beats/Prison'),
 };
-const SCENES = { night: lazy(load.lake), catch: lazy(load.lake), loaves: lazy(load.loaves), pentecost: lazy(load.pentecost), church: lazy(load.church) } satisfies Record<BeatId, unknown>;
+const SCENES = { night: lazy(load.lake), catch: lazy(load.lake), loaves: lazy(load.loaves), pentecost: lazy(load.pentecost), church: lazy(load.church), prison: lazy(load.prison) } satisfies Record<BeatId, unknown>;
 
 const showFps = new URLSearchParams(location.search).has('fps');
 
@@ -38,12 +41,19 @@ export function FpsBadge() {
   return text ? <output className="fps">{text}</output> : null;
 }
 
+/** Extra polish for computers: soft contact shadows, glow, and a gentle frame. */
+const Effects = lazy(() => import('./Effects'));
+
 export function GameCanvas({ onLost }: { onLost: () => void }) {
   const beat = beatOf(useStory());
   const run = useGame((s) => s.run);
+  const quality = useSettings((s) => s.quality);
+  const settings = usePreset();
   const Scene = SCENES[beat.id];
-  const [level, setLevel] = useState(TUNING.dprSteps.length - 1);
-  const dpr = Math.min(window.devicePixelRatio, TUNING.dprSteps[level] ?? 1);
+  const top = settings.dpr.length - 1;
+  const [level, setLevel] = useState(top);
+  const dpr = Math.min(window.devicePixelRatio, settings.dpr[Math.min(level, top)]!);
+  useEffect(() => setLevel(top), [quality, top]);
 
   // Fetch the later chapters quietly so that changing chapter does not stall.
   useEffect(() => {
@@ -55,7 +65,8 @@ export function GameCanvas({ onLost }: { onLost: () => void }) {
 
   return (
     <Canvas
-      dpr={dpr} shadows="percentage" gl={{ antialias: true, powerPreference: 'high-performance' }} camera={{ fov: 46, near: 0.5, far: 260, position: [0, 8, 18] }}
+      dpr={dpr} shadows="percentage" camera={{ fov: 52, near: 0.1, far: 600, position: [0, 4, 16] }}
+      gl={{ antialias: !settings.effects, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.05 }} key={settings.effects ? 'effects' : 'plain'}
       onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', (e) => {
         // React also drops the context when it removes the canvas. Only a canvas still on the page has a problem.
         if (!gl.domElement.isConnected) return;
@@ -64,11 +75,13 @@ export function GameCanvas({ onLost }: { onLost: () => void }) {
         onLost();
       })}
     >
-      <PerformanceMonitor bounds={() => [42, 57]} flipflops={3} onDecline={() => setLevel((l) => Math.max(0, l - 1))} onIncline={() => setLevel((l) => Math.min(TUNING.dprSteps.length - 1, l + 1))} />
+      <PerformanceMonitor bounds={() => [42, 57]} flipflops={3} onDecline={() => setLevel((l) => Math.max(0, l - 1))} onIncline={() => setLevel((l) => Math.min(top, l + 1))} />
       <Director />
       {(debug || showFps) && <FrameCounter />}
       <Suspense fallback={null}>
         <Physics key={run} timeStep="vary" gravity={[0, -9.81, 0]}><Scene beat={beat} /></Physics>
+        <Cast />
+        {settings.effects && <Effects />}
       </Suspense>
     </Canvas>
   );

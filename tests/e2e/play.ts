@@ -5,7 +5,7 @@ export type Snapshot = ReturnType<typeof fomHook.state>;
 export const state = (page: Page): Promise<Snapshot> => page.evaluate(() => window.__fom!.state());
 
 /** Opens the game and collects anything that would mean a broken or chatty page. */
-export async function open(page: Page): Promise<{ errors: string[]; strangers: string[] }> {
+export async function open(page: Page, query = ''): Promise<{ errors: string[]; strangers: string[] }> {
   const errors: string[] = [];
   const strangers: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -16,7 +16,7 @@ export async function open(page: Page): Promise<{ errors: string[]; strangers: s
     const url = new URL(r.url());
     if (url.protocol.startsWith('http') && url.hostname !== 'localhost') strangers.push(r.url());
   });
-  await page.goto('/?debug');
+  await page.goto(`/?debug${query}`);
   await page.waitForFunction(() => window.__fom?.state().ready);
   return { errors, strangers };
 }
@@ -39,5 +39,5 @@ export async function playChapter(page: Page, touch: boolean): Promise<void> {
     else if (s.kind === 'map') { if (await page.getByRole('button', { name: 'Travel to Caesarea' }).isVisible()) await press('Travel to Caesarea'); }
     else if (s.phase === 'play' && (s.kind === 'tap' || (s.near !== null && !s.acting))) await press('Act');
     expect((await state(page)).phase).toBe('beatDone');
-  }).toPass({ intervals: [70], timeout: 100_000 });
+  }).toPass({ intervals: [70], timeout: 150_000 });
 }

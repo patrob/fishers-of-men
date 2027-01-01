@@ -3,6 +3,7 @@
 //   phase   event     -> phase
 //   play    act       -> play   (acting = target)
 //   play    settle    -> play | verse | beatDone
+//   play    caught    -> play   (this step starts again)
 //   verse   dismiss   -> verse | play | beatDone
 //   beatDone next     -> play (next beat); ignored after the last beat, where the story ends
 //
@@ -23,7 +24,7 @@ export interface StoryState {
   verses: readonly VerseId[];
 }
 
-export type StoryEvent = { type: 'act'; target: number } | { type: 'settle'; target: number } | { type: 'dismiss' } | { type: 'next' };
+export type StoryEvent = { type: 'act'; target: number } | { type: 'settle'; target: number } | { type: 'caught' } | { type: 'dismiss' } | { type: 'next' };
 
 export const startBeat = (beat: number): StoryState => ({ phase: 'play', beat, step: 0, done: [], acting: null, verses: [] });
 
@@ -71,6 +72,8 @@ export function reduce(s: StoryState, e: StoryEvent): StoryState {
     }
     case 'settle':
       return s.phase === 'play' ? settle(s, e.target) : s;
+    case 'caught':
+      return s.phase === 'play' ? { ...s, done: [], acting: null } : s;
     case 'dismiss': {
       if (s.phase !== 'verse') return s;
       const verses = s.verses.slice(1);

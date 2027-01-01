@@ -1,9 +1,9 @@
 // Test hook, present only when the address has ?debug (e.g. http://localhost:5173/?debug).
 // It can steer and it can skip, but it never presses the action button: tests must do that.
 import type { RootState } from '@react-three/fiber';
-import { autopilot, player } from './runtime';
+import { autopilot, player, view } from './runtime';
 import { beatIndex, type BeatId } from '../data/beats';
-import { isEnding, stepOf } from './machine';
+import { beatOf, isEnding, startBeat, stepOf } from './machine';
 import { useGame } from './store';
 
 export const debug = new URLSearchParams(location.search).has('debug');
@@ -28,15 +28,23 @@ export const fomHook = {
   state() {
     const { screen, story, near, discipleId } = useGame.getState();
     const step = stepOf(story);
-    return { screen, discipleId, phase: story.phase, beat: story.beat, step: step?.id ?? null, kind: step?.kind ?? null, done: story.done.length, acting: story.acting !== null, ready: player.run === useGame.getState().run, ended: isEnding(story), near, x: player.x, z: player.z };
+    return { screen, discipleId, phase: story.phase, beat: story.beat, step: step?.id ?? null, kind: step?.kind ?? null, done: story.done.length, acting: story.acting !== null, ready: player.run === useGame.getState().run, ended: isEnding(story), near, x: player.x, y: player.y, z: player.z, move: player.move, speed: player.speed, seen: player.seen, blended: player.blended, caught: useGame.getState().caught };
   },
   visited: () => visited,
   /** Is something with this name in the 3D scene? */
   sees: (name: string) => scene?.getObjectByName(name) !== undefined,
   /** Steer toward the nearest goal through the same stick input a player uses. */
   autopilot(on: boolean) { autopilot.on = on; },
+  /** Look in a direction: yaw 0 is north. */
+  look(yaw: number, pitch = 0.2) { Object.assign(view, { yaw, pitch, touchedAt: performance.now() }); },
   /** Jump straight to a chapter. */
   goTo(beat: BeatId) { useGame.getState().playBeat(beatIndex(beat)); },
+  /** Skip ahead to a step of the chapter that is open. The player stays where they are. */
+  skipTo(id: string) {
+    const { story } = useGame.getState();
+    const step = beatOf(story).steps.findIndex((s) => s.id === id);
+    if (step >= 0) useGame.setState({ story: { ...startBeat(story.beat), step }, near: null });
+  },
   /** Average fps and slowest frame since the last call. */
   fps() {
     const now = performance.now();

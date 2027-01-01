@@ -80,18 +80,18 @@ const stall = (page: Page, ms: number) => page.evaluate((length) => {
 
 test('a long stall cannot push Peter out of the world', async ({ page }) => {
   await open(page);
-  await page.evaluate(() => window.__fom!.goTo('pentecost'));
+  await page.evaluate(() => window.__fom!.goTo('loaves'));
   await expect.poll(async () => (await state(page)).ready).toBe(true);
   await page.keyboard.down('ArrowLeft');
-  await expect.poll(async () => (await state(page)).x, { timeout: 15_000, intervals: [30] }).toBeLessThan(-13.2);
+  await expect.poll(async () => (await state(page)).x, { timeout: 15_000, intervals: [30] }).toBeLessThan(-15.5);
   for (let i = 0; i < 3; i++) {
     await stall(page, 700);
     await page.waitForTimeout(150);
   }
   await page.keyboard.up('ArrowLeft');
-  expect((await state(page)).x).toBeGreaterThan(-15);
+  expect((await state(page)).x).toBeGreaterThan(-17);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(async () => (await state(page)).x, { timeout: 8_000 }).toBeGreaterThan(-12);
+  await expect.poll(async () => (await state(page)).x, { timeout: 8_000 }).toBeGreaterThan(-14);
 });
 
 test('Peter cannot walk through Jesus', async ({ page }) => {
@@ -141,8 +141,8 @@ test('Space travels on the map, and still acts after a button was clicked', asyn
   await page.evaluate(() => window.__fom!.goTo('church'));
   await expect.poll(async () => (await state(page)).ready).toBe(true);
   await page.keyboard.press('Space');
-  await expect.poll(async () => (await state(page)).step, { timeout: 10_000 }).toBe('invite');
-  await page.evaluate(() => window.__fom!.autopilot(true));
+  await expect.poll(async () => (await state(page)).step, { timeout: 10_000 }).toBe('lookout');
+  await page.evaluate(() => { window.__fom!.skipTo('invite'); window.__fom!.autopilot(true); });
   await expect.poll(async () => (await state(page)).near, { timeout: 15_000 }).not.toBeNull();
   await page.getByRole('button', { name: 'Sound off' }).click();
   await page.keyboard.press('Space');
