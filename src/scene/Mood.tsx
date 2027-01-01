@@ -1,6 +1,6 @@
 // Time of day: a photographed sky, the light it gives, the sun, and haze in the air.
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { BackSide, Color, DataTexture, EquirectangularReflectionMapping, FogExp2, PMREMGenerator, ShaderMaterial, SRGBColorSpace, Texture, TextureLoader, type DirectionalLight, type Mesh, type WebGLRenderTarget } from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { player } from '../game/runtime';
@@ -77,7 +77,9 @@ function useSky(picture: Sky) {
 }
 
 /** Changing `name` fades from one time of day to the next. */
-export function Mood({ name }: { name: MoodName }) {
+export function Mood({ name: wanted }: { name: MoodName }) {
+  // Deferred, so that while a new sky downloads the old one stays. Otherwise the whole scene would blink out.
+  const name = useDeferredValue(wanted);
   const goal: MoodPreset = MOODS[name];
   const { scene } = useThree();
   const { shadowMap, effects } = usePreset();

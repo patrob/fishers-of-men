@@ -15,7 +15,7 @@ import { Shape, useDisposable } from './shape';
 import { Solids } from './surfaces';
 
 const S = TUNING.stealth;
-interface Guard { actor: Actor; path: readonly Vec2[]; speed: number; leg: number; wait: number; seen: number }
+interface Guard { actor: Actor; path: readonly Vec2[]; speed: number; leg: number; wait: number; seen: number; /** Heading when the pause began. */ ahead: number }
 
 /** Everyone who is not a guard or the player. */
 function* townspeople(): Generator<readonly [number, number]> {
@@ -43,7 +43,7 @@ export function Guards({ patrols, active }: { patrols: readonly Patrol[]; active
   const feeler = useMemo(() => new Feeler(world, rapier), [world, rapier]);
   const caught = useGame((s) => s.caught);
   const guards = useMemo<Guard[]>(() => patrols.map(({ path, kind, speed = S.guardSpeed }) => ({
-    actor: makeActor(GUARDS[kind], { x: path[0]![0], z: path[0]![1], clip: 'spear' }), path, speed, leg: 1, wait: 0, seen: 0,
+    actor: makeActor(GUARDS[kind], { x: path[0]![0], z: path[0]![1], clip: 'spear' }), path, speed, leg: 1, wait: 0, seen: 0, ahead: 0,
   })), [patrols]);
   const cone = useDisposable(fan);
   const paints = useDisposable(() => {
@@ -60,6 +60,7 @@ export function Guards({ patrols, active }: { patrols: readonly Patrol[]; active
   }, [guards]);
   // Every try begins with the patrols in the same places.
   useEffect(() => {
+    if (!active) return;
     for (const g of guards) {
       const [[x, z], [nx, nz]] = [g.path[0]!, g.path[1]!];
       Object.assign(g, { leg: 1, wait: 0, seen: 0 });
@@ -68,10 +69,12 @@ export function Guards({ patrols, active }: { patrols: readonly Patrol[]; active
     player.seen = 0;
   }, [guards, active, caught]);
 
-  useFrame(({ clock }, rawDt) => {
+  useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, TUNING.maxFrame);
-    const { story } = useGame.getState();
-    const on = active && story.phase === 'play';
+    const { story, screen, panel } = useGame.getState();
+    // The town holds its breath while the map or the log is open.
+    const held = panel !== null || screen !== 'play';
+    const on = active && story.phase === 'play' && !held;
     player.blended = player.move === 'ground' && hidden(player.x, player.y, player.z, townspeople());
     let most = 0;
     guards.forEach((g, i) => {
@@ -81,11 +84,12 @@ export function Guards({ patrols, active }: { patrols: readonly Patrol[]; active
       let face = Math.atan2(gx - a.x, gz - a.z);
       let moving = false;
       if (g.seen > 0.3) face = Math.atan2(player.x - a.x, player.z - a.z);
+      else if (held) face = a.heading;
       else if (g.wait > 0) {
         g.wait -= dt;
-        face = a.heading + Math.sin(clock.elapsedTime * 1.4) * 0.9 * dt;
+        face = g.ahead + Math.sin(((S.pauseSeconds - g.wait) / S.pauseSeconds) * Math.PI * 2) * S.lookAngle;
         if (g.wait <= 0) g.leg = (g.leg + 1) % g.path.length;
-      } else if (d < 0.15) g.wait = S.pauseSeconds;
+      } else if (d < 0.15) Object.assign(g, { wait: S.pauseSeconds, ahead: a.heading });
       else {
         moving = true;
         const step = Math.min(d, g.speed * dt);

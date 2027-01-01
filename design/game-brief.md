@@ -4,9 +4,9 @@
 
 **Pitch:** Follow Jesus in Peter's sandals, from a night of empty nets to a house full of friends.
 
-**For:** children from about six, with or without a grown-up, on a computer or an iPad. **View:** third person, over the shoulder.
+**For:** children from about six, with or without a grown-up, in a desktop browser. **View:** third person, over the shoulder.
 
-**Controls:** stick or WASD to move, drag or mouse to look, one big button (Space) to act, jump and climb, Shift to run.
+**Controls:** WASD to move, mouse to look, one big button (Space) to act, jump and climb, Shift to run.
 
 **Question this slice answers:** can climbing, rooftops, crowds and watchful guards be exciting when nobody fights and nobody is hurt?
 
@@ -47,12 +47,12 @@ Night. A boat, a moonlit lake, a ring of light on the water. Row to it, press th
 
 - Nobody in Acts 2 to 4 tells of Peter climbing a tower or hiding from a patrol. In Acts 4 the priests and the temple guard do arrest the apostles, and the believers then pray together (4:23-31). The game imagines the careful walk to that prayer and puts it on a roof.
 - The harbour tower in beat 5 is imagined. Caesarea did have a great harbour with towers.
-- In beat 6, Acts tells that the angel led Peter past two guards and through the iron gate (12:10), and that he went to Mary's house by himself (12:12). The patrols in the streets between are imagined. The four squads and the chained soldiers (12:4-6) become two sleeping guards, and the angel's words are read only in part. The house has no outer gate in the game; Rhoda running back with the news (12:14) is read, not shown.
+- In beat 6, Acts tells that the angel led Peter past two guards and through the iron gate (12:10), and that he went to Mary's house by himself (12:12). The patrols in the streets between are imagined. The four squads and the chained soldiers (12:4-6) become two guards at the gate. They sleep in the game; Acts does not say so. The angel's words are read only in part. The house has no outer gate in the game; Rhoda running back with the news (12:14) is read, not shown.
 - The towns are not survey maps. Streets are laid out so that roofs are close enough to leap.
 
 ## Out of scope for slice 1
 
-Playing the other ten disciples, other cities, voices, saved games beyond "furthest chapter", any combat, real iPad tuning beyond the quality setting.
+Playing the other ten disciples, other cities, voices, saved games beyond "furthest chapter", any combat, tablets and phones.
 
 ## Avoid
 

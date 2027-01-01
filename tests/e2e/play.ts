@@ -23,14 +23,14 @@ export async function open(page: Page, query = ''): Promise<{ errors: string[]; 
 
 /**
  * Plays until the chapter is finished. The autopilot pushes the same stick a player pushes (real
- * walking, real collisions); every button, verse and map tap here is a real click or touch.
+ * walking, real collisions); every button, verse and map press here is a real click.
  */
-export async function playChapter(page: Page, touch: boolean): Promise<void> {
+export async function playChapter(page: Page): Promise<void> {
   const press = async (name: string) => {
     const button = page.getByRole('button', { name, exact: true });
     // `force` because the button pulses, which Playwright would otherwise wait out. It may also vanish as a step ends.
     const options = { force: true, timeout: 1500 };
-    await (touch ? button.tap(options) : button.click(options)).catch((e: Error) => console.warn(`[e2e] PRESS ${e.name}: ${name} went away`));
+    await button.click(options).catch((e: Error) => console.warn(`[e2e] PRESS ${e.name}: ${name} went away`));
   };
   await page.evaluate(() => window.__fom!.autopilot(true));
   await expect(async () => {

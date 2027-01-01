@@ -111,7 +111,7 @@ export default function Prison({ beat }: { beat: BeatDef }) {
       <Gate open={out} />
       <Walker beat={beat} heading={Math.PI / 2} gesture={step === 'light' ? 'wake' : story.acting !== null ? 'reach' : welcomed ? 'talk' : undefined} gestureRate={step === 'light' ? 0.34 : 1} />
       <Angel />
-      {/* The sleeping guards of verse 6, leaning by the gate. */}
+      {/* The guards who "kept the prison" (verse 6). Acts does not say they slept; the game imagines it. */}
       <Person look={GUARDS.roman} position={[GATE_X + 1, 0, CELL.z - 2.2]} rotationY={1.6} clip="seat" />
       <Person look={GUARDS.roman} position={[GATE_X + 1, 0, CELL.z + 2.2]} rotationY={1.4} clip="seat" />
       <Props name="crate" at={[[GATE_X + 0.72, CELL.z - 2.2, 0.85], [GATE_X + 0.72, CELL.z + 2.2, 0.85]]} />

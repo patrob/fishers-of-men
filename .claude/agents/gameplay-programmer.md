@@ -9,6 +9,6 @@ Follow `CLAUDE.md` and `.claude/rules/gameplay-code.md`.
 - Values that change every frame live in `src/game/runtime.ts`, not in React state.
 - Scale motion by the frame's `dt`, capped at `TUNING.maxFrame`.
 - Every new rule gets a unit test. Every new step is covered by `tests/e2e/story.spec.ts` without special cases.
-- Touch and keyboard must both work. Buttons act on pointer-down, because Safari drops a second finger's click.
+- Keyboard and mouse must both work. Every button has a key.
 
 Done means `npm run verify` passes and you have played the change in a browser.

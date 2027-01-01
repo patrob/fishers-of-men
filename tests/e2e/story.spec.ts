@@ -6,9 +6,9 @@ import { open, playChapter, state } from './play';
 // One test per chapter, so they can run side by side. Each ends by pressing Next into the following
 // chapter, so together they cover the whole road from the night boat to the ending.
 for (const [i, beat] of BEATS.entries()) {
-  test(`chapter ${i + 1}, ${beat.title}, plays to its end`, async ({ page, hasTouch }, { project }) => {
-    // Between them the three browsers play every picture quality: Low here, and by default High in WebKit and Medium on the iPad.
-    const seen = await open(page, project.name === 'chromium' ? '&quality=low' : '');
+  test(`chapter ${i + 1}, ${beat.title}, plays to its end`, async ({ page }, { project }) => {
+    // WebKit plays on High, the default. Chromium plays three chapters on Low and three on Medium.
+    const seen = await open(page, project.name === 'chromium' ? `&quality=${i % 2 ? 'medium' : 'low'}` : '');
     if (i === 0) {
       await page.getByRole('button', { name: 'Play', exact: true }).click();
       await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -17,7 +17,7 @@ for (const [i, beat] of BEATS.entries()) {
     }
     expect((await state(page)).beat).toBe(i);
 
-    await playChapter(page, hasTouch);
+    await playChapter(page);
     expect(await page.evaluate(() => window.__fom!.visited())).toEqual(beat.steps.map((s) => s.id));
     if (beat.id === 'catch' || beat.id === 'loaves') expect(await page.evaluate(() => window.__fom!.sees('jesus'))).toBe(true);
     // A blank or broken scene is a few flat colours, which makes a tiny PNG.

@@ -15,7 +15,7 @@ const face = (page: Page, x: number, z: number) => page.evaluate(([gx, gz]) => {
   window.__fom!.look(Math.atan2(s.x - gx!, s.z - gz!));
 }, [x, z]);
 
-test('Peter climbs the harbour tower by hand, and the dove fills in the map', async ({ page, hasTouch }) => {
+test('Peter climbs the harbour tower by hand, and the dove fills in the map', async ({ page }) => {
   const seen = await enter(page, 'church', 'lookout');
   const { tower } = CAESAREA;
   await page.keyboard.press('KeyM');
@@ -25,8 +25,7 @@ test('Peter climbs the harbour tower by hand, and the dove fills in the map', as
   await face(page, tower.x, tower.z);
   await page.keyboard.down('KeyW');
   await expect.poll(async () => { const s = await state(page); return Math.max(Math.abs(s.x - tower.x), Math.abs(s.z - tower.z)); }, { timeout: 15_000, intervals: [40] }).toBeLessThan(tower.w / 2 + 0.6);
-  if (hasTouch) await page.getByRole('button', { name: 'Jump or climb' }).tap();
-  else await page.keyboard.press('Space');
+  await page.keyboard.press('Space');
   await expect.poll(async () => (await state(page)).move, { intervals: [30] }).toBe('climb');
   await expect.poll(async () => (await state(page)).near, { timeout: 20_000, intervals: [40] }).toBe(0);
   await page.keyboard.up('KeyW');
@@ -78,4 +77,55 @@ test('the mission log lists what to do', async ({ page }) => {
   await expect(log.getByText('Invite five neighbours')).toBeVisible();
   await page.getByRole('button', { name: 'Mission log' }).click();
   await expect(log).toBeHidden();
+});
+
+test('the map keys cannot strand Peter on the travel card', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.__fom!.goTo('church'));
+  await expect.poll(async () => (await state(page)).ready, { timeout: 15_000 }).toBe(true);
+  await page.keyboard.press('KeyM');
+  await page.keyboard.press('KeyJ');
+  await expect(page.getByRole('button', { name: 'Town map' })).toBeHidden();
+  await page.getByRole('button', { name: 'Travel to Caesarea' }).click({ force: true });
+  await expect.poll(async () => (await state(page)).step, { timeout: 15_000 }).toBe('lookout');
+});
+
+test('Peter stays put when the picture quality changes or the sky does', async ({ page }) => {
+  const seen = await enter(page, 'church', 'invite');
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await state(page)).z, { timeout: 10_000, intervals: [30] }).toBeLessThan(7);
+  await page.keyboard.up('KeyW');
+  await page.waitForTimeout(400);
+  const before = await state(page);
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: /Picture quality/ }).click();
+    await page.waitForTimeout(900);
+    const now = await state(page);
+    expect(Math.hypot(now.x - before.x, now.z - before.z)).toBeLessThan(0.5);
+    expect(now.y).toBeLessThan(0.5);
+  }
+
+  // Rowing: dawn brings a sky that has not been downloaded yet.
+  await page.evaluate(() => window.__fom!.goTo('night'));
+  await expect.poll(async () => (await state(page)).ready, { timeout: 15_000 }).toBe(true);
+  await page.keyboard.down('KeyA');
+  await expect.poll(async () => (await state(page)).x, { timeout: 10_000, intervals: [30] }).toBeLessThan(-4);
+  await page.keyboard.up('KeyA');
+  await page.evaluate(() => window.__fom!.skipTo('dawn'));
+  await page.waitForTimeout(2500);
+  expect((await state(page)).x).toBeLessThan(-4);
+  expect(seen.errors).toEqual([]);
+});
+
+test('nobody is caught while the map is open', async ({ page }) => {
+  await enter(page, 'prison', 'sneak');
+  await face(page, -35, -5.2);
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await state(page)).x, { timeout: 10_000, intervals: [30] }).toBeGreaterThan(-35.6);
+  await page.keyboard.up('KeyW');
+  await page.keyboard.press('KeyM');
+  await expect(page.getByRole('dialog', { name: 'Town map' })).toBeVisible();
+  // Long enough for a whole patrol to have come by.
+  await page.waitForTimeout(20_000);
+  expect((await state(page)).caught).toBe(0);
 });

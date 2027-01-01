@@ -12,23 +12,23 @@ Needs Node 22.12 or newer.
 
 ```sh
 npm ci
-npm run dev -- --host
+npm run dev
 ```
 
-Open the `Local` address in Chrome or Safari on this computer. On an iPad on the same Wi-Fi, open the `Network` address in Safari and turn the iPad sideways.
+Open the `Local` address in Chrome or Safari on this computer.
 
-| | Keyboard and mouse | Touch | Gamepad |
-|---|---|---|---|
-| Move | WASD or arrow keys | joystick, bottom left | left stick |
-| Look | click the game, then move the mouse (Esc lets go) | drag anywhere | right stick |
-| Act | Space, Enter, E or click | big round button | A / ✕ |
-| Jump, or climb a wall ahead | Space | arrow button | A / ✕ |
-| Run | hold Shift | runner button | X / ▢ |
-| Town map, mission log | M, J | buttons, top right | |
+| | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move | WASD or arrow keys | left stick |
+| Look | click the game, then move the mouse (Esc lets go) | right stick |
+| Act | Space, Enter, E or click | A / ✕ |
+| Jump, or climb a wall ahead | Space | A / ✕ |
+| Run | hold Shift | X / ▢ |
+| Town map, mission log | M, J | Y / △, Select |
 
 Running off a roof leaps the gap if there is something to land on. Three or more townspeople close by hide you from the guards. If a guard does see you, the walk starts again.
 
-The button with three bars changes the picture quality: Low, Medium or High. Tablets start on Medium and computers on High. Add `?fps` to the address to see the frame rate.
+The button with three bars changes the picture quality: Low, Medium or High. It starts on High. Add `?fps` to the address to see the frame rate.
 
 ## Work on it
 

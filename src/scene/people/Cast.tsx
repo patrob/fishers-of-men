@@ -15,12 +15,15 @@ const MODEL = `${BASE}people/people.glb`;
 const PICTURES = [`${BASE}people/atlas.webp`, `${BASE}people/atlas-n.webp`];
 useGLTF.preload(MODEL, false, true);
 
-let motionPromise: Promise<Motion> | undefined;
+let motionPromise: Promise<unknown> | undefined;
 let motion: Motion | undefined;
+let failed: unknown;
 /** Suspends until the motion file is here. */
 function useMotion(): Motion {
   if (motion) return motion;
-  motionPromise ??= loadMotion(BASE).then((m) => (motion = m));
+  // Thrown to the app's guard, which logs it and offers the "again" button.
+  if (failed) throw failed;
+  motionPromise ??= loadMotion(BASE).then((m) => (motion = m), (error: unknown) => { failed = error; });
   throw motionPromise; // This is how Suspense waits.
 }
 
@@ -168,7 +171,7 @@ export function Cast() {
     }
     const farShadows = preset().effects;
     for (const list of batches.values()) for (const [lod, { mesh, attributes }] of list.entries()) {
-      // Far figures cast no shadow on tablets: a crowd of hundreds would be drawn twice.
+      // Far figures cast no shadow on Low and Medium: a crowd of hundreds would be drawn twice.
       mesh.castShadow = lod < 2 || farShadows;
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;

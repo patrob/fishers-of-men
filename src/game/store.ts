@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { BEATS } from '../data/beats';
 import { DISCIPLES, type Disciple } from '../data/disciples';
-import { beatOf, reduce, startBeat, stepOf, type StoryEvent, type StoryState } from './machine';
+import { beatOf, isEnding, reduce, startBeat, stepOf, type StoryEvent, type StoryState } from './machine';
 import { requestJump } from './runtime';
 import { afterChapter, loadProgress, saveProgress, type Progress } from './save';
 import { TUNING } from '../data/tuning';
@@ -33,6 +33,9 @@ interface GameStore {
   getCaught: () => void;
   togglePanel: (panel: 'map' | 'log') => void;
 }
+
+/** The map and the log open while walking or rowing, not over a card or the travel map. */
+export const canOpenPanel = ({ screen, story }: Pick<GameStore, 'screen' | 'story'>): boolean => screen === 'play' && story.phase === 'play' && stepOf(story)?.kind !== 'map';
 
 /** When the open card appeared. */
 let cardSince = 0;
@@ -67,18 +70,18 @@ export const useGame = create<GameStore>()((set, get) => ({
       set({ progress });
     }
     if (story.beat !== before.beat) set({ story, run: get().run + 1, near: null, surveyed: false, panel: null });
-    else set({ story, ...(story.step !== before.step ? { near: null, surveyed: get().surveyed || (stepOf(before)?.sweep ?? false) } : {}) });
+    else set({ story, ...(story.step !== before.step || story.phase !== before.phase ? { near: null, panel: null, surveyed: get().surveyed || (stepOf(before)?.sweep ?? false) } : {}) });
   },
   setNear: (near) => {
     if (get().near !== near) set({ near });
   },
   toggleMute: () => set({ muted: !get().muted }),
   getCaught: () => {
-    const { story, caught } = get();
-    if (story.phase === 'play') set({ story: reduce(story, { type: 'caught' }), caught: caught + 1, near: null });
+    const { story, caught, screen, panel } = get();
+    if (screen === 'play' && !panel && story.phase === 'play') set({ story: reduce(story, { type: 'caught' }), caught: caught + 1, near: null });
   },
   togglePanel: (panel) => {
-    if (get().screen === 'play') set({ panel: get().panel === panel ? null : panel });
+    if (canOpenPanel(get())) set({ panel: get().panel === panel ? null : panel });
   },
 }));
 
@@ -93,10 +96,12 @@ export function pressAction(): void {
   else if (beatOf(story).travel === 'walk') requestJump();
 }
 
-/** Space or Enter: the big button, or the card that is open. */
+/** Space, Enter or a gamepad's main button: whatever the biggest button on the screen does. */
 export function pressKey(): void {
-  const { screen, story, send, panel, togglePanel } = useGame.getState();
-  if (screen !== 'play') return;
+  const { screen, story, send, panel, togglePanel, setScreen, playBeat, progress } = useGame.getState();
+  if (screen === 'title') return setScreen('select');
+  if (screen === 'select') return playBeat(progress.resume);
+  if (isEnding(story)) return setScreen('select');
   if (panel) return togglePanel(panel);
   if (story.phase === 'verse') send({ type: 'dismiss' });
   else if (story.phase === 'beatDone') send({ type: 'next' });

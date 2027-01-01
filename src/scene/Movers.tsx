@@ -27,10 +27,16 @@ function stick(): { x: number; y: number; sprint: boolean } {
 /** Nobody moves while the screen is dark after being caught. */
 const frozen = { until: 0 };
 
-/** Puts the player at the start when a scene mounts. Returns a check for "is this scene still the current one?" */
+/**
+ * Puts the player at the start when a scene mounts. If this visit is already under way (the canvas is rebuilt when the
+ * picture quality changes), they stay where they are. Returns a check for "is this scene still the current one?"
+ */
 function useVisit({ start: [x, z] }: BeatDef, heading = Math.PI): () => boolean {
   const [run] = useState(() => useGame.getState().run);
-  useLayoutEffect(() => void Object.assign(player, { x, z, y: 0, speed: 0, heading, run, move: 'ground', blended: false, seen: 0, canClimb: false }), [x, z, heading, run]);
+  useLayoutEffect(() => {
+    if (player.run !== run) Object.assign(player, { x, z, y: 0, heading, run });
+    Object.assign(player, { speed: 0, move: 'ground', blended: false, seen: 0, canClimb: false });
+  }, [x, z, heading, run]);
   return () => useGame.getState().run === run;
 }
 
@@ -54,10 +60,11 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
   const handle = useRef<EcctrlHandle>(null);
   const { look } = useDisciple();
   const actor = useActor(look, { x: beat.start[0], z: beat.start[1], heading, clip: gesture ?? 'idle', time: 0 });
+  const [from] = useState(() => (player.run === useGame.getState().run ? [player.x, player.y, player.z] as const : [beat.start[0], 0, beat.start[1]] as const));
   const current = useVisit(beat, heading);
   const { world, rapier } = useRapier();
   const feeler = useMemo(() => new Feeler(world, rapier), [world, rapier]);
-  const s = useRef({ wall: null as Wall | null, from: [0, 0, 0] as [number, number, number], to: [0, 0, 0] as [number, number, number], t: 0, push: 0, air: 0, hop: 0, caught: useGame.getState().caught, homeAt: 0, y: 0.1 });
+  const s = useRef({ wall: null as Wall | null, from: [0, 0, 0] as [number, number, number], to: [0, 0, 0] as [number, number, number], t: 0, push: 0, air: 0, hop: 0, caught: useGame.getState().caught, homeAt: 0, y: from[1] + 0.1 });
 
   useFrame((_, rawDt) => {
     const c = handle.current;
@@ -195,7 +202,7 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
   return (
     <>
       <Ecctrl
-        ref={handle} position={[beat.start[0], FEET + 0.1, beat.start[1]]} rotation={[0, Math.PI, 0]}
+        ref={handle} position={[from[0], from[1] + FEET + 0.1, from[2]]} rotation={[0, Math.PI, 0]}
         collisionGroups={GROUP.player} capsuleHalfHeight={CAPSULE.half} capsuleRadius={CAPSULE.radius} floatHeight={CAPSULE.float}
         maxWalkVel={TUNING.walkSpeed} maxRunVel={TUNING.sprintSpeed} jumpVel={TUNING.jumpSpeed} groundDetection="rayCast" airDragFactor={0.6}
       />

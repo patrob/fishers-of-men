@@ -11,4 +11,4 @@ The look: grounded and semi-realistic. Real stone, plaster and cloth, warm low s
 - Budget on Medium: 150 draw calls, 1M triangles with shadows, one 2048 shadow map, pixel ratio 1.5 at most. Screen effects are for High only.
 - Jesus is drawn with the same simple dignity in every scene: calm, upright, still hands or a blessing. No glow, no comedy, no exaggerated motion.
 
-Look at screenshots of every scene you touched, in landscape and portrait, and run `npm run fps` before and after.
+Look at screenshots of every scene you touched, in a wide and a small window, and run `npm run fps` before and after.

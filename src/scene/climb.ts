@@ -36,7 +36,10 @@ export class Feeler {
     const down = this.cast(ix, from, iz, 0, -1, 0, TUNING.climb.highest + 0.5, skip);
     // Starting inside something means it is taller than anyone can climb.
     if (!down || down.timeOfImpact < 0.05) return null;
-    return { x: wx, z: wz, nx: hit.normal.x, nz: hit.normal.z, top: from - down.timeOfImpact };
+    const top = from - down.timeOfImpact;
+    // Under a ceiling there is no way up.
+    if (this.reach(x, y + 1, z, 0, 1, 0, top - y + 0.5, skip) < top - y + 0.5) return null;
+    return { x: wx, z: wz, nx: hit.normal.x, nz: hit.normal.z, top };
   }
 
   /** At an edge with something to land on beyond the gap? */

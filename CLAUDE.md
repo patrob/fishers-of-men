@@ -7,7 +7,7 @@ A third-person 3D browser game: play as one of the disciples, before and after P
 
 ## Commands
 
-- `npm run dev -- --host`: play, on this computer or an iPad on the same Wi-Fi
+- `npm run dev`: play on this computer
 - `npm run verify`: typecheck, lint, unit, build, e2e. It must pass before a PR.
 - `npm run fps`: frame rate in every beat. Build first.
 - `ASSETS_DIR=... PEOPLE_DIR=... npm run assets`: rebuild `public/{surfaces,skies,models,people}` from the downloaded CC0 packs. The headers in `scripts/` say what each step needs.
@@ -26,7 +26,7 @@ A third-person 3D browser game: play as one of the disciples, before and after P
 - No combat: being seen restarts the walk, and nobody is hurt. No ads, tracking, or outside requests or links. Kid-friendly; icons before words.
 - Show Jesus with respect. Scripture is World English Bible, word for word.
 - Only CC0 assets, each listed in `CREDITS.md`.
-- Runs in Chrome and Safari on a computer (High) and in iPad Safari (Medium). Every control works by touch, keyboard and gamepad.
+- Desktop browsers only: Chrome and Safari on a Mac, High by default. Everything needed to play works by keyboard and mouse; a gamepad is a bonus.
 - This repo is public. Commit nothing private. No deploys and no CI without being asked.
 
 ## Roles

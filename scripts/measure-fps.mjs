@@ -1,6 +1,5 @@
 // Measures the built game's frame rate in each beat: npm run build && npm run fps [-- chromium|webkit [low|medium|high]]
-// Uses this computer's graphics chip. Low and Medium run at iPad Pro 11" size, High at 1920x1080 points, both at 2x.
-// It says nothing certain about a real iPad.
+// Uses this computer's graphics chip, in a 1920x1080 window on a 2x display. The game itself caps how many pixels it draws.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
@@ -20,7 +19,7 @@ try {
   for (const name of browsers) {
     const browser = await (name === 'webkit' ? webkit.launch() : chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }));
     for (const quality of qualities) {
-      const page = await browser.newPage({ viewport: quality === 'high' ? { width: 1920, height: 1080 } : { width: 1194, height: 834 }, deviceScaleFactor: 2 });
+      const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
       await page.goto(`http://localhost:${PORT}/?debug&quality=${quality}`);
       await page.waitForFunction(() => window.__fom?.state().ready);
       for (const [beat, step] of Object.entries(STEPS)) {

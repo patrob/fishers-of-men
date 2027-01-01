@@ -35,9 +35,13 @@ function propMaterial(name: PropName): Material {
   return m;
 }
 
+/** Each prop is unpacked once and shared for the whole visit. */
+const unpacked = new Map<PropName, BufferGeometry>();
 export function useProp(name: PropName): { geometry: BufferGeometry; material: Material } {
   const { nodes } = useGLTF(URL, false, true);
   return useMemo(() => {
+    const ready = unpacked.get(name);
+    if (ready) return { geometry: ready, material: propMaterial(name) };
     const node = nodes[name];
     if (!(node instanceof Mesh)) throw new Error(`E_PROP_MISSING ${name}`);
     // Small files store positions as scaled integers; the node's matrix turns them back into metres.
@@ -50,6 +54,7 @@ export function useProp(name: PropName): { geometry: BufferGeometry; material: M
       geometry.setAttribute(key, plain);
     }
     geometry.applyMatrix4(node.matrix);
+    unpacked.set(name, geometry);
     return { geometry, material: propMaterial(name) };
   }, [nodes, name]);
 }

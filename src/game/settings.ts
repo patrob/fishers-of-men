@@ -1,4 +1,4 @@
-// Picture quality. Saved on this device; tablets start on Medium, computers on High.
+// Picture quality. Saved on this device; it starts on High.
 import { create } from 'zustand';
 import { warn } from './log';
 
@@ -27,7 +27,6 @@ export const PRESETS: Record<Quality, Preset> = {
 };
 
 const KEY = 'fom.quality';
-export const hasTouch = (): boolean => navigator.maxTouchPoints > 0 || window.matchMedia('(any-pointer: coarse)').matches;
 
 function initial(): Quality {
   const asked = new URLSearchParams(location.search).get('quality') as Quality | null;
@@ -38,7 +37,7 @@ function initial(): Quality {
   } catch (error) {
     warn('QUALITY_READ', error);
   }
-  return hasTouch() ? 'medium' : 'high';
+  return 'high';
 }
 
 export const useSettings = create<{ quality: Quality; cycleQuality: () => void }>()((set, get) => ({

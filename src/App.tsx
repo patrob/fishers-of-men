@@ -2,7 +2,7 @@ import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from '
 import { loadTone, startSound } from './audio/sound';
 import { warn } from './game/log';
 import { listenToKeys } from './game/runtime';
-import { pressKey, useGame } from './game/store';
+import { KEYS } from './scene/Director';
 import { FpsBadge, GameCanvas } from './scene/GameCanvas';
 import { Icon } from './ui/Icon';
 import { Overlay } from './ui/Overlay';
@@ -19,7 +19,7 @@ class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
 
 export function App() {
   const [lost, setLost] = useState(false);
-  useEffect(() => listenToKeys({ action: pressKey, map: () => useGame.getState().togglePanel('map'), log: () => useGame.getState().togglePanel('log') }), []);
+  useEffect(() => listenToKeys(KEYS), []);
   useEffect(() => {
     const early = setTimeout(() => void loadTone().catch((error: unknown) => warn('AUDIO_LOAD', error)), 1500);
     const go = () => void startSound();

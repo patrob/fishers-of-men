@@ -1,5 +1,4 @@
 // Values that change every frame. They live outside React so that moving never re-renders the tree.
-import { useJoystickStore } from 'ecctrl/input';
 import { TUNING } from '../data/tuning';
 import { warn } from './log';
 
@@ -30,7 +29,7 @@ const AXIS: Record<string, readonly [number, number]> = {
   KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
-const wants = { jump: false, sprint: false };
+const wants = { jump: false };
 /** Ask for a jump (or a climb, next to a wall). The walker takes it on the next frame. */
 export const requestJump = (): void => void (wants.jump = true);
 export const takeJump = (): boolean => {
@@ -38,7 +37,6 @@ export const takeJump = (): boolean => {
   wants.jump = false;
   return asked;
 };
-export const setSprint = (on: boolean): void => void (wants.sprint = on);
 
 export interface KeyActions { action: () => void; map: () => void; log: () => void }
 
@@ -56,7 +54,7 @@ export function listenToKeys({ action, map, log }: KeyActions): () => void {
   const up = (e: KeyboardEvent) => held.delete(e.code);
   const clear = () => held.clear();
   // While the mouse turns the camera there is no pointer to press buttons with, so a click is the big button.
-  const click = (e: PointerEvent) => { if (e.button === 0 && e.pointerType === 'mouse' && document.pointerLockElement) action(); };
+  const click = (e: PointerEvent) => { if (e.button === 0 && document.pointerLockElement) action(); };
   window.addEventListener('pointerdown', click);
   window.addEventListener('keydown', down);
   window.addEventListener('keyup', up);
@@ -70,52 +68,34 @@ export function listenToKeys({ action, map, log }: KeyActions): () => void {
   };
 }
 
-/** Turns the camera. Pixels for a mouse or finger. */
+/** Turns the camera. Pixels for a mouse. */
 export function lookBy(dx: number, dy: number, scale: number): void {
   view.yaw -= dx * scale;
   view.pitch = Math.min(1.15, Math.max(-0.25, view.pitch + dy * scale * 0.8));
   view.touchedAt = performance.now();
 }
 
-/** Mouse: click the scene to look around with the mouse, Esc to stop. Finger: drag anywhere but the joystick. */
+/** Click the scene to look around with the mouse; Esc gives the pointer back. */
 export function listenToLook(canvas: HTMLCanvasElement): () => void {
-  let finger: number | null = null;
-  let [x, y] = [0, 0];
-  const down = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse') {
-      // Chrome and Safari refuse a second lock for a moment after Esc; the next click works.
-      if (document.pointerLockElement !== canvas) void Promise.resolve(canvas.requestPointerLock()).catch((error: unknown) => warn('POINTER_LOCK', error));
-      return;
-    }
-    if (finger !== null) return;
-    finger = e.pointerId;
-    [x, y] = [e.clientX, e.clientY];
+  const down = () => {
+    // Chrome and Safari refuse a second lock for a moment after Esc; the next click works.
+    if (document.pointerLockElement !== canvas) void Promise.resolve(canvas.requestPointerLock()).catch((error: unknown) => warn('POINTER_LOCK', error));
   };
   const move = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse') {
-      if (document.pointerLockElement === canvas) lookBy(e.movementX, e.movementY, TUNING.camera.lookSpeed * 0.6);
-    } else if (e.pointerId === finger) {
-      lookBy(e.clientX - x, e.clientY - y, TUNING.camera.touchSpeed);
-      [x, y] = [e.clientX, e.clientY];
-    }
+    if (document.pointerLockElement === canvas) lookBy(e.movementX, e.movementY, TUNING.camera.lookSpeed);
   };
-  const up = (e: PointerEvent) => { if (e.pointerId === finger) finger = null; };
   canvas.addEventListener('pointerdown', down);
   window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
-  window.addEventListener('pointercancel', up);
   return () => {
     canvas.removeEventListener('pointerdown', down);
     window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    window.removeEventListener('pointercancel', up);
     if (document.pointerLockElement === canvas) document.exitPointerLock();
   };
 }
 
-const pad = { pressed: false };
-/** A gamepad, if one is plugged in: left stick moves, right stick looks, the bottom button acts, the left one sprints. */
-export function readPad(dt: number, act: () => void): void {
+const padHeld = new Set<number>();
+/** A gamepad, if one is plugged in: left stick moves, right stick looks, the bottom button acts, the left one sprints, the top one opens the map and Select the log. */
+export function readPad(dt: number, { action, map, log }: KeyActions): void {
   const g = navigator.getGamepads?.().find((p) => p?.connected);
   padStick.x = padStick.y = 0;
   padStick.sprint = false;
@@ -126,9 +106,12 @@ export function readPad(dt: number, act: () => void): void {
   padStick.sprint = Boolean(g.buttons[2]?.pressed || g.buttons[7]?.pressed);
   const [lx, ly] = [dead(g.axes[2]), dead(g.axes[3])];
   if (lx || ly) lookBy(lx * dt, ly * dt, TUNING.camera.padSpeed);
-  const pressed = Boolean(g.buttons[0]?.pressed);
-  if (pressed && !pad.pressed) act();
-  pad.pressed = pressed;
+  for (const [button, press] of [[0, action], [3, map], [8, log]] as const) {
+    const pressed = Boolean(g.buttons[button]?.pressed);
+    if (pressed && !padHeld.has(button)) press();
+    if (pressed) padHeld.add(button);
+    else padHeld.delete(button);
+  }
 }
 const padStick = { x: 0, y: 0, sprint: false };
 
@@ -136,9 +119,8 @@ const out = { x: 0, y: 0, sprint: false };
 
 /** Every way of steering as one stick: x is right and y is away, as the camera sees it. */
 export function readStick(): { x: number; y: number; sprint: boolean } {
-  const stick = useJoystickStore.getState().joysticks['default'];
-  let x = (stick?.x ?? 0) + padStick.x;
-  let y = (stick?.y ?? 0) + padStick.y;
+  let x = padStick.x;
+  let y = padStick.y;
   for (const code of held) {
     x += AXIS[code]?.[0] ?? 0;
     y += AXIS[code]?.[1] ?? 0;
@@ -152,7 +134,7 @@ export function readStick(): { x: number; y: number; sprint: boolean } {
   const scale = length < TUNING.deadZone ? 0 : length > 1 ? 1 / length : 1;
   out.x = x * scale;
   out.y = y * scale;
-  out.sprint = wants.sprint || padStick.sprint || held.has('ShiftLeft') || held.has('ShiftRight');
+  out.sprint = padStick.sprint || held.has('ShiftLeft') || held.has('ShiftRight');
   return out;
 }
 

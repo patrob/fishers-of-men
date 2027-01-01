@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 
 const PORT = 4179;
 const gpu = { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] };
@@ -17,6 +17,5 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { viewport: { width: 1280, height: 800 }, launchOptions } },
     { name: 'webkit', use: { browserName: 'webkit', viewport: { width: 1280, height: 800 } } },
-    { name: 'ipad', use: { ...devices['iPad Pro 11 landscape'] } },
   ],
 });

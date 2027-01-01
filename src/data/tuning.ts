@@ -5,7 +5,7 @@ export const TUNING = {
   boatSpeed: 5,
   boatAccel: 1.6,
   boatTurn: 3,
-  /** The joystick ignores pushes smaller than this. */
+  /** A stick ignores pushes smaller than this. */
   deadZone: 0.12,
   /** Longest slice of time one frame may simulate, in seconds. Above about 0.12 the spring that holds the player up becomes unstable. */
   maxFrame: 0.07,
@@ -25,7 +25,7 @@ export const TUNING = {
   },
   /** Running off an edge leaps if there is something to land on within this many metres. */
   leap: 4.2,
-  camera: { walk: 4.4, boat: 9, lookSpeed: 0.0042, touchSpeed: 0.0062, padSpeed: 2.6, turnWithStick: 0.5 },
+  camera: { walk: 4.4, boat: 9, lookSpeed: 0.0025, padSpeed: 2.6, turnWithStick: 0.5 },
   stealth: {
     range: 9.5,
     /** Guards rarely look up. */
@@ -38,6 +38,8 @@ export const TUNING = {
     forgetSeconds: 1.6,
     guardSpeed: 1.25,
     pauseSeconds: 2.4,
+    /** How far a pausing guard looks to each side, in radians. */
+    lookAngle: 0.85,
     /** This many townspeople within `blendRadius` hide you. */
     blendPeople: 3,
     blendRadius: 2.3,
