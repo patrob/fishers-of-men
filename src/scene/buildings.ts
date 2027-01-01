@@ -64,7 +64,7 @@ export function addHouses(s: Shape, houses: readonly House[], seed = 1): Shape {
       arch(s, f.at(0, h.h, -0.03), 0, 0.86, 1.7);
     }
     if (h.dome) s.add(new THREE.SphereGeometry(Math.min(h.w, h.d) * 0.33, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#fff1d8', 'plaster', { at: [h.x, h.h, h.z], scale: [1, 0.8, 1] });
-    if (!h.upper && !h.dome && random() < 0.4) {
+    if (!h.upper && !h.dome && !h.bare && random() < 0.4) {
       // Washing on a line.
       const z = h.z + (random() - 0.5) * h.d * 0.4;
       for (const k of [-1, 1]) s.cyl(0.03, 0.04, 1.8, BEAM, 'wood', { at: [h.x + k * h.w * 0.34, h.h + 0.9, z] }, 6);

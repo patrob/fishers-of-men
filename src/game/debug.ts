@@ -12,16 +12,19 @@ export const debug = new URLSearchParams(location.search).has('debug');
 let visited: string[] = [];
 let scene: RootState['scene'] | undefined;
 
-const frames = { calls: 0, triangles: 0, count: 0, since: performance.now(), slowest: 0, last: performance.now() };
+const frames = { calls: 0, triangles: 0, pixels: '', count: 0, since: performance.now(), slowest: 0, last: performance.now() };
 export function countFrame({ gl, scene: current }: RootState): void {
   scene = current;
   const now = performance.now();
   frames.slowest = Math.max(frames.slowest, now - frames.last);
   frames.last = now;
   frames.count += 1;
-  // three.js resets these at each render, so this reads the previous frame, shadows included.
+  // Counts everything drawn since the last call: shadows, and every pass of the effects.
+  gl.info.autoReset = false;
   frames.calls = gl.info.render.calls;
   frames.triangles = gl.info.render.triangles;
+  gl.info.reset();
+  frames.pixels = `${gl.domElement.width}x${gl.domElement.height}`;
 }
 
 export const fomHook = {
@@ -48,7 +51,7 @@ export const fomHook = {
   /** Average fps and slowest frame since the last call. */
   fps() {
     const now = performance.now();
-    const out = { fps: (frames.count * 1000) / (now - frames.since), slowestMs: frames.slowest, calls: frames.calls, triangles: frames.triangles };
+    const out = { fps: (frames.count * 1000) / (now - frames.since), slowestMs: frames.slowest, calls: frames.calls, triangles: frames.triangles, pixels: frames.pixels };
     Object.assign(frames, { count: 0, since: now, slowest: 0 });
     return out;
   },

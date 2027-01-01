@@ -89,6 +89,8 @@ test('a long stall cannot push Peter out of the world', async ({ page }) => {
     await page.waitForTimeout(150);
   }
   await page.keyboard.up('ArrowLeft');
+  // Nor fling him into the sky: the physics once turned a long frame into a launch.
+  expect((await state(page)).y).toBeLessThan(1);
   expect((await state(page)).x).toBeGreaterThan(-17);
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await state(page)).x, { timeout: 8_000 }).toBeGreaterThan(-14);

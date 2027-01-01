@@ -6,9 +6,9 @@ const launchOptions = process.platform === 'darwin' ? gpu : {};
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 180_000,
+  timeout: 240_000,
   // Each worker renders a live 3D scene, so more workers would starve each other of frames.
-  workers: 6,
+  workers: 4,
   fullyParallel: true,
   forbidOnly: true,
   reporter: 'list',

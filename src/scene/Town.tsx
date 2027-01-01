@@ -20,7 +20,7 @@ export function TownModel({ town, seed }: { town: Town; seed: number }) {
     const out: Record<'jar' | 'amphora' | 'vase' | 'hamper' | 'crate' | 'cask', Spot[]> = { jar: [], amphora: [], vase: [], hamper: [], crate: [], cask: [] };
     const names = Object.keys(out) as Array<keyof typeof out>;
     for (const h of town.houses) {
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 2 && !h.bare; i++) {
         const [x, z] = [h.x + (random() < 0.5 ? -1 : 1) * h.w * 0.36, h.z + (random() - 0.5) * h.d * 0.7];
         if (heightAt(town, x, z) === h.h) out[names[Math.floor(random() * names.length)]!].push([x, z, 0.85 + random() * 0.4, random() * 6, h.h + 0.02]);
       }

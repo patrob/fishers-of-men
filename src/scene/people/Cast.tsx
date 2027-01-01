@@ -166,7 +166,10 @@ export function Cast() {
       tint[i * 4 + 3] = a.cloth;
       skin[i] = a.skin;
     }
-    for (const list of batches.values()) for (const { mesh, attributes } of list) {
+    const farShadows = preset().effects;
+    for (const list of batches.values()) for (const [lod, { mesh, attributes }] of list.entries()) {
+      // Far figures cast no shadow on tablets: a crowd of hundreds would be drawn twice.
+      mesh.castShadow = lod < 2 || farShadows;
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
       for (const at of [mesh.instanceMatrix, ...attributes]) {

@@ -22,9 +22,9 @@ const loaf = () => once('loaf', () => {
 /** A tilapia, the "St Peter's fish" of Galilee. */
 const fish = () => once('fish', () => {
   const s = new Shape();
-  s.add(new SphereGeometry(0.1, 14, 8).scale(1.75, 0.95, 0.42), '#ffffff', 'linen', { at: [0, 0.045, 0] });
+  s.add(new SphereGeometry(0.1, 14, 8).scale(1.75, 0.95, 0.42), '#dfe6e6', 'linen', { at: [0, 0.045, 0] });
   s.add(new SphereGeometry(0.05, 8, 5).scale(0.75, 1.35, 0.14), '#c9cfd2', 'linen', { at: [-0.2, 0.05, 0] }).add(new SphereGeometry(0.05, 8, 5).scale(1.5, 0.6, 0.12), '#a9b3b8', 'linen', { at: [0, 0.13, 0] });
-  return { geometry: s.build().parts[0]!.geometry, material: new MeshStandardMaterial({ vertexColors: true, color: '#aab8bd', metalness: 0.55, roughness: 0.28 }) };
+  return { geometry: s.build().parts[0]!.geometry, material: new MeshStandardMaterial({ vertexColors: true, color: '#7d9196', metalness: 0.3, roughness: 0.34 }) };
 });
 
 const flower = () => once('flower', () => {

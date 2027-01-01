@@ -85,6 +85,13 @@ export function CameraRig({ boat = false, focus, yaw = 0 }: { boat?: boolean; fo
       from.set(fx + ux * r + uz * 1.5, Math.max(fy, player.y) + (boat ? 2.5 : 1.9), fz + uz * r - ux * 1.5);
       // A card covers the lower part of the screen, so look a little low to lift the people above it.
       to.set(fx + ux * d * 0.3, fy + (story.phase === 'verse' ? 0.72 : 1.3), fz + uz * d * 0.3);
+      if (!boat) {
+        // Stay on this side of any pillar or wall between the camera and the people.
+        const [cx, cy, cz] = [from.x - to.x, from.y - to.y - 0.7, from.z - to.z];
+        const l = Math.hypot(cx, cy, cz);
+        const k = Math.min(1, (feeler.reach(to.x, to.y + 0.7, to.z, cx / l, cy / l, cz / l, l + 0.3) - 0.3) / l);
+        from.set(to.x + cx * k, to.y + 0.7 + cy * k, to.z + cz * k);
+      }
       eye.lerp(from, smooth(blend.current));
       gaze.lerp(to, smooth(blend.current));
     }

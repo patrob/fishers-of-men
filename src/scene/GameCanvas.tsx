@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { ACESFilmicToneMapping } from 'three';
+import { TUNING } from '../data/tuning';
 import type { BeatId } from '../data/beats';
 import { countFrame, debug, fomHook } from '../game/debug';
 import { warn } from '../game/log';
@@ -51,9 +52,10 @@ export function GameCanvas({ onLost }: { onLost: () => void }) {
   const settings = usePreset();
   const Scene = SCENES[beat.id];
   const top = settings.dpr.length - 1;
-  const [level, setLevel] = useState(top);
+  // Start low and sharpen once the frame rate has proved itself.
+  const [level, setLevel] = useState(0);
   const dpr = Math.min(window.devicePixelRatio, settings.dpr[Math.min(level, top)]!);
-  useEffect(() => setLevel(top), [quality, top]);
+  useEffect(() => setLevel(0), [quality]);
 
   // Fetch the later chapters quietly so that changing chapter does not stall.
   useEffect(() => {
@@ -67,15 +69,20 @@ export function GameCanvas({ onLost }: { onLost: () => void }) {
     <Canvas
       dpr={dpr} shadows="percentage" camera={{ fov: 52, near: 0.1, far: 600, position: [0, 4, 16] }}
       gl={{ antialias: !settings.effects, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.05 }} key={settings.effects ? 'effects' : 'plain'}
-      onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', (e) => {
-        // React also drops the context when it removes the canvas. Only a canvas still on the page has a problem.
+      onCreated={({ gl, clock }) => {
+        // Every frame, physics included, advances by at most this much. After a stall the world picks up where it was.
+        const tick = clock.getDelta.bind(clock);
+        clock.getDelta = () => Math.min(tick(), TUNING.maxFrame);
+        gl.domElement.addEventListener('webglcontextlost', (e) => {
+          // React also drops the context when it removes the canvas. Only a canvas still on the page has a problem.
         if (!gl.domElement.isConnected) return;
         e.preventDefault();
         warn('WEBGL_CONTEXT', { code: 'E_CONTEXT_LOST', message: 'the browser took the graphics context away' });
         onLost();
-      })}
+        });
+      }}
     >
-      <PerformanceMonitor bounds={() => [42, 57]} flipflops={3} onDecline={() => setLevel((l) => Math.max(0, l - 1))} onIncline={() => setLevel((l) => Math.min(top, l + 1))} />
+      <PerformanceMonitor bounds={() => [52, 57]} flipflops={2} onFallback={() => setLevel(0)} onDecline={() => setLevel((l) => Math.max(0, l - 1))} onIncline={() => setLevel((l) => Math.min(top, l + 1))} />
       <Director />
       {(debug || showFps) && <FrameCounter />}
       <Suspense fallback={null}>

@@ -7,8 +7,8 @@ export const TUNING = {
   boatTurn: 3,
   /** The joystick ignores pushes smaller than this. */
   deadZone: 0.12,
-  /** Longest slice of time one frame may simulate, in seconds. */
-  maxFrame: 0.1,
+  /** Longest slice of time one frame may simulate, in seconds. Above about 0.12 the spring that holds the player up becomes unstable. */
+  maxFrame: 0.07,
   /** A verse or chapter card ignores presses for this long, so a child mashing the button still sees it. */
   cardHoldSeconds: 1,
   climb: {

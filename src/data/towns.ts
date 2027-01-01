@@ -11,7 +11,9 @@ export interface House {
   door?: 'n' | 's' | 'e' | 'w';
   /** A smaller room on the roof. */
   upper?: { x: number; z: number; w: number; d: number; h: number };
-  dome?: boolean; awning?: string; stairs?: boolean;
+  dome?: boolean; awning?: string;
+  /** Nothing is left lying on this roof. */
+  bare?: boolean;
 }
 export interface Tower { x: number; z: number; w: number; h: number }
 export interface Patrol { path: readonly Vec2[]; kind: 'temple' | 'roman'; speed?: number }
@@ -73,6 +75,7 @@ export const JERUSALEM: Town = {
 
 /** Believers gather on this roof at the end of the Pentecost chapter. */
 export const ROOF_MEETING: House = JERUSALEM.houses.find((h) => h.x === 28.9 && h.z === -20)!;
+ROOF_MEETING.bare = true;
 
 /** Caesarea: a colonnaded street by the harbour. */
 export const CAESAREA: Town = {

@@ -23,7 +23,7 @@ export interface Preset {
 export const PRESETS: Record<Quality, Preset> = {
   low: { dpr: [0.75, 1], shadowMap: 1024, lod: [3, 9], crowd: 0.45, texture: 512, anisotropy: 1, effects: false },
   medium: { dpr: [1, 1.25, 1.5], shadowMap: 2048, lod: [5, 16], crowd: 0.75, texture: 1024, anisotropy: 4, effects: false },
-  high: { dpr: [1, 1.5, 2], shadowMap: 4096, lod: [12, 34], crowd: 1, texture: 1024, anisotropy: 8, effects: true },
+  high: { dpr: [1, 1.25, 1.5], shadowMap: 4096, lod: [12, 34], crowd: 1, texture: 1024, anisotropy: 8, effects: true },
 };
 
 const KEY = 'fom.quality';

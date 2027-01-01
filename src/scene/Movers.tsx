@@ -158,6 +158,13 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
         player.speed = Math.hypot(v.x, v.z);
         if (player.speed > 0.4) player.heading = turnTo(player.heading, Math.atan2(v.x, v.z), 1 - Math.exp(-11 * dt));
       }
+      // At a low frame rate the floating capsule can sag into the floor. Stand it back up.
+      const floor = y + 1.2 - feeler.reach(x, y + 1.2, z, 0, -1, 0, 1.4, body);
+      if (floor > y + 0.1 && floor < y + 1.1) {
+        y = floor;
+        body.setTranslation({ x, y: y + FEET, z }, true);
+        body.setLinvel({ x: v.x, y: Math.max(0, v.y), z: v.z }, true);
+      }
       // A long stall (say, coming back from another app) makes one big physics step that can jump a wall.
       const cx = Math.min(x1 - CAPSULE.radius, Math.max(x0 + CAPSULE.radius, x));
       const cz = Math.min(z1 - CAPSULE.radius, Math.max(z0 + CAPSULE.radius, z));

@@ -219,11 +219,17 @@ def drape(bm):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in set(main)], context='VERTS')
     for co, no in (((.02, 0, 1.16), (.8, 0, .6)), ((0, 0, .5), (-.22, 0, 1))):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_inner=True)
+    # Sew the panels together first, or they drift apart when the cloth is lifted off the robe.
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.004)
     bm.normal_update()
-    for v in bm.verts:
-        fold = math.sin(v.co.z * 21 + v.co.x * 34) * .006
-        v.co += v.normal * (.026 + fold)
+    lift = {v: v.normal.copy() for v in bm.verts}
+    for _ in range(6):
+        lift = {v: (n + sum((lift[e.other_vert(v)] for e in v.link_edges), Vector())).normalized() for v, n in lift.items()}
+    for v, n in lift.items():
+        fold = math.sin(v.co.z * 21 + v.co.x * 34) * .005
+        v.co += n * (.03 + fold)
         v.co.z += .012
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
 
 
 def veil(bm):

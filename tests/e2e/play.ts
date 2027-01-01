@@ -39,5 +39,5 @@ export async function playChapter(page: Page, touch: boolean): Promise<void> {
     else if (s.kind === 'map') { if (await page.getByRole('button', { name: 'Travel to Caesarea' }).isVisible()) await press('Travel to Caesarea'); }
     else if (s.phase === 'play' && (s.kind === 'tap' || (s.near !== null && !s.acting))) await press('Act');
     expect((await state(page)).phase).toBe('beatDone');
-  }).toPass({ intervals: [70], timeout: 150_000 });
+  }).toPass({ intervals: [70], timeout: 200_000 });
 }

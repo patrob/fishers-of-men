@@ -57,7 +57,7 @@ function TownPlan({ plan }: { plan: Plan }) {
       {plan.places.map(([name, x, z]) => <text key={name} x={x} y={z}>{name}</text>)}
       {!known && <g mask="url(#fog)"><rect x="-90" y="-90" width="180" height="180" fill="#dcc592" /><g stroke="#c4a86f" strokeWidth=".5" fill="none">{Array.from({ length: 40 }, (_, i) => <path key={i} d={`M${-48 + ((i * 37) % 96)} ${-40 + ((i * 23) % 70)}q2.500-3 5 0t5 0`} />)}</g></g>}
       {step && liveTargets(story).map((i) => pin(step.targets[i]![0], step.targets[i]![1], i))}
-      <g ref={me}><circle r="1.900" fill="#14264d" stroke="#fff3d6" strokeWidth=".5" /><path d="M0-3.900 1.300-2H-1.300Z" fill="#14264d" /><path d="M-.9.700 0-1.100.9.700Z" fill="#fff3d6" /></g>
+      <g ref={me}><circle r="1.900" fill="#14264d" stroke="#fff3d6" strokeWidth=".5" /><path d="M0-4.300 1.500-1.700H-1.500Z" fill="#14264d" stroke="#fff3d6" strokeWidth=".4" /></g>
     </svg>
   );
 }
