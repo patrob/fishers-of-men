@@ -1,5 +1,5 @@
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
-import { startSound } from './audio/sound';
+import { loadTone, startSound } from './audio/sound';
 import { warn } from './game/log';
 import { listenToKeys } from './game/runtime';
 import { pressKey } from './game/store';
@@ -21,10 +21,12 @@ export function App() {
   const [lost, setLost] = useState(false);
   useEffect(() => listenToKeys(pressKey), []);
   useEffect(() => {
+    const early = setTimeout(() => void loadTone().catch((error: unknown) => warn('AUDIO_LOAD', error)), 1500);
     const go = () => void startSound();
     window.addEventListener('pointerup', go);
     window.addEventListener('keydown', go);
     return () => {
+      clearTimeout(early);
       window.removeEventListener('pointerup', go);
       window.removeEventListener('keydown', go);
     };

@@ -8,7 +8,7 @@ export type IconId =
 
 /**
  * goto: walk or row to a target.        act:  get close, then press the big button (takes `seconds`).
- * tap:  press the button `count` times. wait: watch for `seconds`.   map: choose a city.
+ * tap:  press the button `count` times. wait: watch for `seconds`.   map: choose a city, then travel for `seconds`.
  */
 export type StepKind = 'goto' | 'act' | 'tap' | 'wait' | 'map';
 
@@ -57,7 +57,7 @@ export const BEATS: readonly BeatDef[] = [
       { id: 'deep', kind: 'goto', icon: 'boat', targets: [[7, 4]], radius: 2.6 },
       { id: 'letDown', kind: 'act', icon: 'net', targets: [[7, 4]], radius: 5, seconds: 2.6 },
       { id: 'haul', kind: 'tap', icon: 'fish', targets: [], count: 8, verses: ['greatCatch'] },
-      { id: 'return', kind: 'goto', icon: 'walk', targets: [[-2.8, -15.5]], radius: 2.6, verses: ['dontBeAfraid', 'followed'] },
+      { id: 'return', kind: 'goto', icon: 'walk', targets: [[-2.8, -15.5]], radius: 2.6, verses: ['atHisKnees', 'dontBeAfraid', 'followed'] },
     ],
   },
   {
@@ -80,9 +80,9 @@ export const BEATS: readonly BeatDef[] = [
   {
     id: 'church', title: 'A Church at Home', icon: 'house', travel: 'walk', start: [0, 12], bounds: [-13, -12, 13, 15],
     steps: [
-      { id: 'travel', kind: 'map', icon: 'map', targets: [], count: 1 },
+      { id: 'travel', kind: 'map', icon: 'map', targets: [], count: 1, seconds: 3 },
       { id: 'invite', kind: 'act', icon: 'heart', targets: [[-6, 8], [6.5, 6.5], [-7, 1], [7, -1], [-5, -4.5]], radius: 1.9, seconds: 1.2 },
-      { id: 'home', kind: 'goto', icon: 'house', targets: [[0, -7.6]], radius: 1.2, verses: ['everyNation'] },
+      { id: 'home', kind: 'goto', icon: 'house', targets: [[0, -7.6]], radius: 1.2, verses: ['everyNation', 'spiritFell'] },
       { id: 'breakBread', kind: 'act', icon: 'bread', targets: [[0, -7.6]], radius: 3, seconds: 2.4, verses: ['atHome'] },
     ],
   },

@@ -1,30 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { TUNING } from '../data/tuning';
-import { useGame } from '../game/store';
+import { clock } from '../game/runtime';
+import { pressAction, useGame } from '../game/store';
 
 /** Peter's road up the coast: Jerusalem, Joppa, Caesarea (Acts 9:43 - 10:24). */
 const ROAD = 'M650 560 C610 548 560 530 528 500 C520 440 524 380 540 318';
 const LATER = [{ name: 'Antioch', x: 640, y: 120 }, { name: 'Corinth', x: 205, y: 190 }, { name: 'Rome', x: 70, y: 78 }];
 
 export function MapCard() {
-  const [going, setGoing] = useState(false);
+  const going = useGame((s) => s.story.acting !== null);
   const [t, setT] = useState(0);
   const path = useRef<SVGPathElement>(null);
-  const send = useGame((s) => s.send);
 
   useEffect(() => {
     if (!going) return;
-    const start = performance.now();
     let frame = 0;
-    const tick = (now: number) => {
-      const k = Math.min(1, Math.max(0, now - start) / (TUNING.mapTravelSeconds * 1000));
-      setT(k);
-      if (k < 1) frame = requestAnimationFrame(tick);
-      else send({ type: 'settle', target: 0 });
+    const tick = () => {
+      setT(clock.action);
+      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [going, send]);
+  }, [going]);
 
   const length = path.current?.getTotalLength() ?? 0;
   const at = path.current?.getPointAtLength(length * t) ?? { x: 650, y: 560 };
@@ -51,7 +47,7 @@ export function MapCard() {
         <text x="586" y="330" className="big">Caesarea</text>
         {going && <g transform={`translate(${at.x} ${at.y - 20 - Math.abs(Math.sin(t * 40)) * 7})`}><circle r="25" fill="#dfa63f" stroke="#fff6e0" strokeWidth="5" /><g transform="translate(-15 -15) scale(.63)" fill="#3c2a1e"><path d="M15 5c5 0 7 6 6 12-.6 4-3 6-6 6s-5-3-5.500-7C9 10 11 5 15 5Zm-4 21 9-1c1 5-1 9-4.500 9S11 31 11 26ZM33 14c4 0 6 5 5.500 11-.5 4-2.500 7-5.500 7s-5.400-2-6-6c-1-6 1-12 6-12Zm-5 20 9 1c0 5-1 8-4.500 8S27 39 28 34Z" /></g></g>}
         {!going && (
-          <g className="pin" role="button" tabIndex={0} aria-label="Travel to Caesarea" onPointerDown={() => setGoing(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setGoing(true); }}>
+          <g className="pin" role="button" tabIndex={0} aria-label="Travel to Caesarea" onPointerDown={pressAction}>
             <circle cx="540" cy="296" r="64" fill="transparent" />
             <circle className="ping" cx="540" cy="318" r="26" fill="none" stroke="#a24a32" strokeWidth="6" />
             <path d="M540 244a34 34 0 0 1 34 34c0 20-22 36-34 58-12-22-34-38-34-58a34 34 0 0 1 34-34Z" fill="#a24a32" stroke="#fff6e0" strokeWidth="5" /><circle cx="540" cy="278" r="12" fill="#fff6e0" />

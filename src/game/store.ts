@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { BEATS } from '../data/beats';
 import { DISCIPLES, type Disciple } from '../data/disciples';
 import { reduce, startBeat, stepOf, type StoryEvent, type StoryState } from './machine';
-import { loadFurthest, saveFurthest } from './save';
+import { afterChapter, loadProgress, saveProgress, type Progress } from './save';
+import { TUNING } from '../data/tuning';
 
 export type Screen = 'title' | 'select' | 'play';
 
@@ -12,7 +13,7 @@ interface GameStore {
   story: StoryState;
   /** Counts chapter visits, so that replaying a chapter builds its scene afresh. */
   run: number;
-  furthest: number;
+  progress: Progress;
   /** Target the player is close enough to act on. */
   near: number | null;
   muted: boolean;
@@ -24,12 +25,15 @@ interface GameStore {
   toggleMute: () => void;
 }
 
+/** When the open card appeared. */
+let cardSince = 0;
+
 export const useGame = create<GameStore>()((set, get) => ({
   screen: 'title',
   discipleId: DISCIPLES[0]!.id,
   story: startBeat(0),
   run: 0,
-  furthest: loadFurthest(),
+  progress: loadProgress(),
   near: null,
   muted: false,
   setScreen: (screen) => set({ screen }),
@@ -41,14 +45,17 @@ export const useGame = create<GameStore>()((set, get) => ({
   },
   send: (event) => {
     const before = get().story;
+    if ((event.type === 'dismiss' || event.type === 'next') && performance.now() - cardSince < TUNING.cardHoldSeconds * 1000) return;
     const story = reduce(before, event);
     if (story === before) return;
-    if (story.beat !== before.beat) {
-      saveFurthest(story.beat);
-      set({ story, run: get().run + 1, furthest: Math.max(get().furthest, story.beat), near: null });
-    } else {
-      set({ story, ...(story.step !== before.step ? { near: null } : {}) });
+    if (story.phase !== 'play') cardSince = performance.now();
+    if (story.phase === 'beatDone') {
+      const progress = afterChapter(get().progress, story.beat);
+      saveProgress(progress);
+      set({ progress });
     }
+    if (story.beat !== before.beat) set({ story, run: get().run + 1, near: null });
+    else set({ story, ...(story.step !== before.step ? { near: null } : {}) });
   },
   setNear: (near) => {
     if (get().near !== near) set({ near });
@@ -62,6 +69,7 @@ export function pressAction(): void {
   const step = stepOf(story);
   if (screen !== 'play' || story.phase !== 'play' || !step) return;
   if (step.kind === 'act' && near !== null) send({ type: 'act', target: near });
+  if (step.kind === 'map') send({ type: 'act', target: 0 });
   if (step.kind === 'tap') send({ type: 'settle', target: story.done.length });
 }
 

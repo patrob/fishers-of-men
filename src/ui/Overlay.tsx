@@ -1,8 +1,8 @@
 import { Joystick } from 'ecctrl/input';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BEATS, stepCount } from '../data/beats';
-import { DISCIPLES } from '../data/disciples';
-import { VERSES, verseText } from '../data/scripture';
+import { DISCIPLES, JESUS_LOOK } from '../data/disciples';
+import { VERSES, speakerOf, verseText } from '../data/scripture';
 import { beatOf, isEnding, stepOf } from '../game/machine';
 import { pressAction, useGame, useStory } from '../game/store';
 import { Icon, type UiIcon } from './Icon';
@@ -12,8 +12,9 @@ import { hush, localVoice, onVoices, readAloud } from './speech';
 
 const hasTouch = () => navigator.maxTouchPoints > 0 || window.matchMedia('(any-pointer: coarse)').matches;
 
+// After a tap or click a button gives up focus, so Space goes back to meaning "act".
 function RoundButton({ icon, label, onClick, className = '' }: { icon: UiIcon; label: string; onClick: () => void; className?: string }) {
-  return <button className={`round ${className}`} aria-label={label} onClick={onClick}><Icon id={icon} /></button>;
+  return <button className={`round ${className}`} aria-label={label} onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); onClick(); }}><Icon id={icon} /></button>;
 }
 
 export function Overlay() {
@@ -52,7 +53,7 @@ function Title() {
 }
 
 function Select() {
-  const { discipleId, choose, playBeat, furthest } = useGame();
+  const { discipleId, choose, playBeat, progress } = useGame();
   return (
     <main className="select">
       <div className="cast" role="radiogroup" aria-label="Choose a disciple">
@@ -65,10 +66,10 @@ function Select() {
       </div>
       <nav className="chapters" aria-label="Chapters">
         {BEATS.map((b, i) => (
-          <button key={b.id} className="chapter" disabled={i > furthest} aria-label={`${i + 1}. ${b.title}`} onClick={() => playBeat(i)}><Icon id={i > furthest ? 'lock' : b.icon} /></button>
+          <button key={b.id} className={`chapter ${i === progress.resume ? 'here' : ''}`} disabled={i > progress.furthest} aria-label={`${i + 1}. ${b.title}`} onClick={() => playBeat(i)}><Icon id={i > progress.furthest ? 'lock' : b.icon} /></button>
         ))}
       </nav>
-      <RoundButton icon="play" label="Start" className="huge" onClick={() => playBeat(0)} />
+      <RoundButton icon="play" label="Start" className="huge" onClick={() => playBeat(progress.resume)} />
     </main>
   );
 }
@@ -112,11 +113,13 @@ function Play() {
 
 function VerseCard({ id, onNext }: { id: keyof typeof VERSES; onNext: () => void }) {
   const text = verseText(id);
+  const speaker = speakerOf(id);
+  const look = speaker === 'jesus' ? JESUS_LOOK : DISCIPLES.find((d) => d.id === speaker)?.look;
   const canRead = useSyncExternalStore(onVoices, () => localVoice() !== undefined);
   useEffect(() => hush, []);
   return (
     <section className="verse" role="dialog" aria-label={VERSES[id].label}>
-      <p>{text}</p>
+      <div className="words">{look && <span className="face"><Portrait look={look} /></span>}<p>{text}</p></div>
       <footer>
         <cite>{VERSES[id].label}</cite>
         {canRead && <RoundButton icon="speaker" label="Read aloud" className="small ink" onClick={() => readAloud(text)} />}

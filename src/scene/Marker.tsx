@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { AdditiveBlending, DoubleSide, type Group, MeshBasicMaterial } from 'three';
 import { liveTargets, stepOf } from '../game/machine';
 import { player } from '../game/runtime';
 import { useStory } from '../game/store';
+import { useDisposable } from './shape';
 
 const GOLD = '#ffd36b';
 
@@ -13,8 +14,8 @@ export function Markers({ y = 0.06 }: { y?: number }) {
   const step = stepOf(story);
   const live = story.acting === null ? liveTargets(story) : [];
   const arrow = useRef<Group>(null);
-  const beam = useMemo(() => new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.2, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), []);
-  const ring = useMemo(() => new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.85, depthWrite: false, fog: false }), []);
+  const beam = useDisposable(() => new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.2, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), []);
+  const ring = useDisposable(() => new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.85, depthWrite: false, fog: false }), []);
 
   useFrame(({ clock }) => {
     ring.opacity = 0.65 + Math.sin(clock.elapsedTime * 3.2) * 0.25;

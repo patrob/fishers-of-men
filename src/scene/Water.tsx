@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo } from 'react';
+import { useDisposable } from './shape';
 import { Color, PlaneGeometry, ShaderMaterial, UniformsLib, UniformsUtils, Vector3 } from 'three';
 
 const PALETTES = {
@@ -9,8 +10,8 @@ const PALETTES = {
 
 /** Faceted low-poly water. Waves are computed on the GPU. */
 export function Water({ tone, position = [0, 0, 0], size = [150, 110] }: { tone: keyof typeof PALETTES; position?: [number, number, number]; size?: [number, number] }) {
-  const geometry = useMemo(() => new PlaneGeometry(size[0], size[1], Math.round(size[0] / 1.9), Math.round(size[1] / 1.9)).rotateX(-Math.PI / 2), [size[0], size[1]]); // eslint-disable-line react-hooks/exhaustive-deps
-  const material = useMemo(() => new ShaderMaterial({
+  const geometry = useDisposable(() => new PlaneGeometry(size[0], size[1], Math.round(size[0] / 1.9), Math.round(size[1] / 1.9)).rotateX(-Math.PI / 2), [size[0], size[1]]);
+  const material = useDisposable(() => new ShaderMaterial({
     fog: true,
     uniforms: UniformsUtils.merge([UniformsLib.fog, {
       time: { value: 0 }, deep: { value: new Color(PALETTES.day.deep) }, light: { value: new Color(PALETTES.day.light) },

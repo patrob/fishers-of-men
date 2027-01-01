@@ -9,6 +9,7 @@ export type Gesture = 'rest' | 'carry' | 'bless' | 'pull' | 'speak';
 
 interface Props {
   look: Look;
+  name?: string;
   position?: [number, number, number];
   rotationY?: number;
   /** Read every frame: walking speed in m/s. */
@@ -21,7 +22,7 @@ const ARMS: Record<Gesture, readonly [swing: number, lift: number]> = {
   rest: [-0.06, 0.14], carry: [-1.25, -0.12], bless: [-0.95, 0.42], pull: [-1.15, -0.1], speak: [-0.7, 0.3],
 };
 
-export function Person({ look, position = [0, 0, 0], rotationY = 0, speed, gesture = 'rest', children }: Props) {
+export function Person({ look, name = '', position = [0, 0, 0], rotationY = 0, speed, gesture = 'rest', children }: Props) {
   const parts = useMemo(() => personParts(look), [look]);
   useEffect(() => () => Object.values(parts).forEach((g) => g.dispose()), [parts]);
   const root = useRef<Group>(null);
@@ -55,7 +56,7 @@ export function Person({ look, position = [0, 0, 0], rotationY = 0, speed, gestu
   });
 
   return (
-    <group position={position} rotation-y={rotationY} scale={look.scale ?? 1}>
+    <group name={name} position={position} rotation-y={rotationY} scale={look.scale ?? 1}>
       <group ref={root}>
         <mesh geometry={parts.body} material={paint} castShadow />
         <mesh ref={armL} geometry={parts.armL} material={paint} position={[-0.24, 1.3, 0]} castShadow />

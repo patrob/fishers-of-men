@@ -53,7 +53,7 @@ function accepts(s: StoryState, step: StepDef, target: number): boolean {
 function settle(s: StoryState, target: number): StoryState {
   const step = stepOf(s);
   if (!step || !accepts(s, step, target)) return s;
-  if (step.kind === 'act' && s.acting !== target) return s;
+  if ((step.kind === 'act' || step.kind === 'map') && s.acting !== target) return s;
   const done = [...s.done, target];
   if (done.length < stepCount(step)) return { ...s, done, acting: null };
   const next = s.step + 1;
@@ -66,7 +66,7 @@ export function reduce(s: StoryState, e: StoryEvent): StoryState {
   switch (e.type) {
     case 'act': {
       const step = stepOf(s);
-      if (s.phase !== 'play' || step?.kind !== 'act' || s.acting !== null || !accepts(s, step, e.target)) return s;
+      if (s.phase !== 'play' || (step?.kind !== 'act' && step?.kind !== 'map') || s.acting !== null || !accepts(s, step, e.target)) return s;
       return { ...s, acting: e.target };
     }
     case 'settle':

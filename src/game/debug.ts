@@ -8,8 +8,13 @@ import { useGame } from './store';
 
 export const debug = new URLSearchParams(location.search).has('debug');
 
+/** Every step visited since the last goTo, recorded as it happens. */
+let visited: string[] = [];
+let scene: RootState['scene'] | undefined;
+
 const frames = { calls: 0, triangles: 0, count: 0, since: performance.now(), slowest: 0, last: performance.now() };
-export function countFrame({ gl }: RootState): void {
+export function countFrame({ gl, scene: current }: RootState): void {
+  scene = current;
   const now = performance.now();
   frames.slowest = Math.max(frames.slowest, now - frames.last);
   frames.last = now;
@@ -25,6 +30,9 @@ export const fomHook = {
     const step = stepOf(story);
     return { screen, discipleId, phase: story.phase, beat: story.beat, step: step?.id ?? null, kind: step?.kind ?? null, done: story.done.length, acting: story.acting !== null, ready: player.run === useGame.getState().run, ended: isEnding(story), near, x: player.x, z: player.z };
   },
+  visited: () => visited,
+  /** Is something with this name in the 3D scene? */
+  sees: (name: string) => scene?.getObjectByName(name) !== undefined,
   /** Steer toward the nearest goal through the same stick input a player uses. */
   autopilot(on: boolean) { autopilot.on = on; },
   /** Jump straight to a chapter. */
@@ -41,4 +49,11 @@ export const fomHook = {
 declare global {
   interface Window { __fom?: typeof fomHook }
 }
-if (debug) window.__fom = fomHook;
+if (debug) {
+  window.__fom = fomHook;
+  useGame.subscribe(({ story, run }, was) => {
+    if (run !== was.run) visited = [];
+    const id = stepOf(story)?.id;
+    if (id && visited.at(-1) !== id) visited = [...visited, id];
+  });
+}

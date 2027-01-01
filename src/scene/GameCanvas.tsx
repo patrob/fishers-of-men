@@ -57,6 +57,8 @@ export function GameCanvas({ onLost }: { onLost: () => void }) {
     <Canvas
       dpr={dpr} shadows="percentage" gl={{ antialias: true, powerPreference: 'high-performance' }} camera={{ fov: 46, near: 0.5, far: 260, position: [0, 8, 18] }}
       onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', (e) => {
+        // React also drops the context when it removes the canvas. Only a canvas still on the page has a problem.
+        if (!gl.domElement.isConnected) return;
         e.preventDefault();
         warn('WEBGL_CONTEXT', { code: 'E_CONTEXT_LOST', message: 'the browser took the graphics context away' });
         onLost();

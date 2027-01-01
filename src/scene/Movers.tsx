@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { Ecctrl, type EcctrlHandle } from 'ecctrl';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Group } from 'three';
@@ -38,9 +38,12 @@ export function Walker({ beat, gesture = 'rest', children }: { beat: BeatDef; ge
     c.setMovement({ joystick: stick() });
     const p = c.body.translation();
     const v = c.body.linvel();
-    // A safety net: if anything ever pushes the player out of the world, put them back at the start.
-    if (p.y < -4) c.body.setTranslation({ x: beat.start[0], y: FEET + 0.2, z: beat.start[1] }, true);
-    Object.assign(player, { x: p.x, y: p.y - FEET, z: p.z, speed: Math.hypot(v.x, v.z) });
+    // A long stall (say, coming back from another app) makes one big physics step that can jump a wall.
+    const [x0, z0, x1, z1] = beat.bounds;
+    const x = Math.min(x1 - CAPSULE.radius, Math.max(x0 + CAPSULE.radius, p.x));
+    const z = Math.min(z1 - CAPSULE.radius, Math.max(z0 + CAPSULE.radius, p.z));
+    if (Math.hypot(x - p.x, z - p.z) > 0.15 || p.y < -1) c.body.setTranslation({ x, y: FEET + 0.05, z }, true);
+    Object.assign(player, { x, y: p.y - FEET, z, speed: Math.hypot(v.x, v.z) });
   });
   return (
     <Ecctrl
@@ -70,6 +73,20 @@ export function Arena({ bounds: [x0, z0, x1, z1], children }: { bounds: BeatDef[
     </RigidBody>
   );
 }
+
+/** Solid walls for an open-fronted room drawn by `addOpenRoom`. */
+export function RoomWalls({ x, z, w, d }: { x: number; z: number; w: number; d: number }) {
+  return (
+    <>
+      <CuboidCollider args={[w / 2, 2, 0.3]} position={[x, 2, z - d / 2 - 0.1]} />
+      <CuboidCollider args={[0.2, 2, d / 2]} position={[x - w / 2 - 0.1, 2, z]} />
+      <CuboidCollider args={[0.2, 2, d / 2]} position={[x + w / 2 + 0.1, 2, z]} />
+    </>
+  );
+}
+
+/** Makes people solid, so nobody walks through them. */
+export const Solid = ({ at }: { at: ReadonlyArray<readonly [number, number]> }) => at.map(([x, z]) => <CylinderCollider key={`${x},${z}`} args={[1, 0.38]} position={[x, 1, z]} />);
 
 /** The player in a boat: simple steering with a little glide. `load` (0..1) makes it ride lower. */
 export function Boat({ beat, gesture, load = 0, children }: { beat: BeatDef; gesture: Gesture; load?: number; children?: ReactNode }) {

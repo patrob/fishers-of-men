@@ -13,7 +13,14 @@ function webVerse(book: string, chapter: number, verse: number): string {
 
 describe('scripture', () => {
   it.each(Object.entries(VERSES))('quotes the World English Bible exactly: %s', (_id, v) => {
-    for (const { verse, text } of v.parts) expect(webVerse(v.book, v.chapter, verse)).toContain(text);
+    for (const { verse, text } of v.parts) {
+      const [before, after] = webVerse(v.book, v.chapter, verse).split(text);
+      expect(text.length).toBeGreaterThan(20);
+      expect(after, 'text must appear in the verse').toBeDefined();
+      // Cuts fall between phrases: after a comma (and its "and"), a quotation mark or nothing at all.
+      expect(before).toMatch(/(^|[,“‘]\s?|, and )$/);
+      expect(text).toMatch(/[.,;?!]”?$/);
+    }
     const numbers = v.parts.map((p) => p.verse);
     const range = numbers.length > 1 ? `${numbers[0]}–${numbers.at(-1)}` : `${numbers[0]}`;
     expect(v.label.toLowerCase()).toBe(`${v.book} ${v.chapter}:${range}`);

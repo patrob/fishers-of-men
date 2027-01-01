@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BEATS, beatIndex, stepCount } from '../../src/data/beats';
+import { afterChapter } from '../../src/game/save';
 import { isEnding, isPast, liveTargets, reduce, startBeat, stepOf, type StoryState } from '../../src/game/machine';
 
 const finishStep = (s: StoryState): StoryState => {
@@ -8,7 +9,7 @@ const finishStep = (s: StoryState): StoryState => {
   while (s.phase === 'play' && s.step === index && guard++ < 50) {
     const step = stepOf(s)!;
     const target = step.targets.length > 0 ? liveTargets(s)[0]! : s.done.length;
-    if (step.kind === 'act') s = reduce(s, { type: 'act', target });
+    if (step.kind === 'act' || step.kind === 'map') s = reduce(s, { type: 'act', target });
     s = reduce(s, { type: 'settle', target });
   }
   while (s.phase === 'verse') s = reduce(s, { type: 'dismiss' });
@@ -70,6 +71,18 @@ describe('story machine', () => {
   });
 });
 
+describe('progress', () => {
+  it('unlocks the next chapter and resumes there', () => {
+    expect(afterChapter({ furthest: 0, resume: 0 }, 0)).toEqual({ furthest: 1, resume: 1 });
+  });
+  it('keeps later chapters unlocked when an early one is replayed', () => {
+    expect(afterChapter({ furthest: 4, resume: 4 }, 0)).toEqual({ furthest: 4, resume: 1 });
+  });
+  it('starts over after the ending', () => {
+    expect(afterChapter({ furthest: 4, resume: 4 }, 4)).toEqual({ furthest: 4, resume: 0 });
+  });
+});
+
 describe('beat data', () => {
   it('keeps the five beats of slice 1 in story order', () => {
     expect(BEATS.map((b) => b.id)).toEqual(['night', 'catch', 'loaves', 'pentecost', 'church']);
@@ -90,6 +103,6 @@ describe('beat data', () => {
     }
     expect(stepCount(step)).toBeGreaterThan(0);
     if (step.targets.length > 0) expect(stepCount(step)).toBe(step.targets.length);
-    if (step.kind === 'wait' || step.kind === 'act') expect(step.seconds).toBeGreaterThan(0);
+    if (step.kind === 'wait' || step.kind === 'act' || step.kind === 'map') expect(step.seconds).toBeGreaterThan(0);
   });
 });

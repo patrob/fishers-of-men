@@ -1,9 +1,10 @@
 // Beats 1 and 2: the Sea of Galilee, by night and then by morning (Luke 5:1-11).
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MeshBasicMaterial, Object3D, SphereGeometry, type InstancedMesh, type Mesh } from 'three';
 import type { BeatDef } from '../data/beats';
 import { DISCIPLES, JESUS_LOOK, TOWNSFOLK } from '../data/disciples';
+import { speakerOf } from '../data/scripture';
 import { isPast, stepOf } from '../game/machine';
 import { clock, player } from '../game/runtime';
 import { useStory } from '../game/store';
@@ -16,7 +17,7 @@ import { Effect, ParticleField } from '../scene/Particles';
 import { Person } from '../scene/Person';
 import { Props, useProp, type Spot } from '../scene/Props';
 import { addHouses, terrain } from '../scene/buildings';
-import { Shape, paint, seeded } from '../scene/shape';
+import { Shape, paint, seeded, useDisposable } from '../scene/shape';
 import { Water } from '../scene/Water';
 
 const ANDREW = DISCIPLES[1]!.look;
@@ -31,8 +32,8 @@ function shoreHeight(x: number, z: number): number {
 }
 
 function Shore({ houses }: { houses: boolean }) {
-  const ground = useMemo(() => terrain({ w: 150, d: 54, at: [0, -42], height: shoreHeight, low: '#8ea65a', high: '#b9a873', top: 11, edge: '#e3cd9c', edgeBelow: 0.47 }), []);
-  const village = useMemo(() => addHouses(new Shape(), ([[9, -27, 4, 3.4, 2.5], [13.6, -28.5, 3.6, 3.4, 3.3], [18, -26.5, 4.4, 3.6, 2.4], [11, -32.5, 4, 3.4, 3], [16.5, -33, 4.4, 3.6, 2.8], [22.5, -30, 3.8, 3.4, 3.1], [-17, -27, 4, 3.4, 2.5], [-21.5, -29.5, 3.8, 3.4, 3.1], [-15, -32.5, 4.2, 3.4, 2.7]] as const)
+  const ground = useDisposable(() => terrain({ w: 150, d: 54, at: [0, -42], height: shoreHeight, low: '#8ea65a', high: '#b9a873', top: 11, edge: '#e3cd9c', edgeBelow: 0.47 }), []);
+  const village = useDisposable(() => addHouses(new Shape(), ([[9, -27, 4, 3.4, 2.5], [13.6, -28.5, 3.6, 3.4, 3.3], [18, -26.5, 4.4, 3.6, 2.4], [11, -32.5, 4, 3.4, 3], [16.5, -33, 4.4, 3.6, 2.8], [22.5, -30, 3.8, 3.4, 3.1], [-17, -27, 4, 3.4, 2.5], [-21.5, -29.5, 3.8, 3.4, 3.1], [-15, -32.5, 4.2, 3.4, 2.7]] as const)
     .map(([x, z, w, d, h]) => ({ x, z, w, d, h: h + 0.6, y: shoreHeight(x, z) - 0.6 })), 4).build(), []);
   const at = (x: number, z: number, s: number, r = 0): Spot => [x, z, s, r, shoreHeight(x, z) - 0.05];
   return (
@@ -53,8 +54,8 @@ function Shore({ houses }: { houses: boolean }) {
 /** The thrown net: opens in the air, lands, sinks, and is drawn back. */
 function Net({ holding }: { holding: boolean }) {
   const ref = useRef<Mesh>(null);
-  const geometry = useMemo(() => new SphereGeometry(1.5, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), []);
-  const material = useMemo(() => new MeshBasicMaterial({ color: '#efe3c4', wireframe: true, transparent: true, opacity: 0.85 }), []);
+  const geometry = useDisposable(() => new SphereGeometry(1.5, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), []);
+  const material = useDisposable(() => new MeshBasicMaterial({ color: '#efe3c4', wireframe: true, transparent: true, opacity: 0.85 }), []);
   const story = useStory();
   const [splash, setSplash] = useState(0);
   const wet = useRef(false);
@@ -160,7 +161,7 @@ export default function Lake({ beat }: { beat: BeatDef }) {
       {hauling && story.done.length > 0 && <Effect key={story.done.length} kind="splash" position={[player.x + 2.7, 0.1, player.z + 0.8]} />}
       {!night && (
         <>
-          <Person look={JESUS_LOOK} position={[0, y, -19.4]} gesture={story.phase === 'verse' ? 'bless' : 'rest'} />
+          <Person name="jesus" look={JESUS_LOOK} position={[0, y, -19.4]} gesture={speakerOf(story.verses[0]) === 'jesus' ? 'bless' : 'rest'} />
           <Crowd looks={TOWNSFOLK} members={LISTENERS} />
         </>
       )}

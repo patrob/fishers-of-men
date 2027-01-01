@@ -9,5 +9,6 @@ export const TUNING = {
   dprSteps: [1, 1.25, 1.5],
   /** Longest slice of time one frame may simulate, in seconds. */
   maxFrame: 0.1,
-  mapTravelSeconds: 3,
+  /** A verse or chapter card ignores presses for this long, so a child mashing the button still sees it. */
+  cardHoldSeconds: 1,
 } as const;

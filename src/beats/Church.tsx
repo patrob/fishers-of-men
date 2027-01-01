@@ -1,7 +1,7 @@
 // Beat 5: Caesarea by the sea (Acts 10), and a church that meets in a house (Acts 2:46).
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider } from '@react-three/rapier';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { Group, PointLight } from 'three';
 import type { BeatDef, Vec2 } from '../data/beats';
 import { NATIONS, TOWNSFOLK, type Look } from '../data/disciples';
@@ -13,12 +13,12 @@ import { Crowd, type Member } from '../scene/Crowd';
 import { FollowCamera } from '../scene/Director';
 import { Markers } from '../scene/Marker';
 import { Mood } from '../scene/Mood';
-import { Arena, Walker } from '../scene/Movers';
+import { Arena, RoomWalls, Walker } from '../scene/Movers';
 import { Effect, ParticleField } from '../scene/Particles';
 import { Person } from '../scene/Person';
 import { Props } from '../scene/Props';
 import { addColumn, addHouses, addOpenRoom } from '../scene/buildings';
-import { Shape, paint } from '../scene/shape';
+import { Shape, paint, useDisposable } from '../scene/shape';
 import { Water } from '../scene/Water';
 
 const ROOM = { x: 0, z: -9.2, w: 10.4, d: 6.4 };
@@ -91,7 +91,7 @@ export default function Church({ beat }: { beat: BeatDef }) {
   useLayoutEffect(() => void (footsteps.points = []), []);
   useFrame(() => footsteps.record());
 
-  const city = useMemo(() => {
+  const city = useDisposable(() => {
     const s = new Shape();
     s.box([64, 1, 74], '#dccdaf', { at: [18.5, -0.5, -12] });
     s.box([1.4, 1.5, 74], '#c9b894', { at: [-14, -0.55, -12] });
@@ -121,8 +121,7 @@ export default function Church({ beat }: { beat: BeatDef }) {
       <Water tone="day" position={[-52, -0.7, -10]} size={[76, 120]} />
       <mesh geometry={city} material={paint} castShadow receiveShadow />
       <Arena bounds={beat.bounds}>
-        <CuboidCollider args={[0.2, 2, ROOM.d / 2]} position={[ROOM.x - ROOM.w / 2 - 0.1, 2, ROOM.z]} />
-        <CuboidCollider args={[0.2, 2, ROOM.d / 2]} position={[ROOM.x + ROOM.w / 2 + 0.1, 2, ROOM.z]} />
+        <RoomWalls {...ROOM} />
         <CuboidCollider args={[1.45, 1, 0.75]} position={[TABLE[0], 1, TABLE[1]]} />
       </Arena>
       <Walker beat={beat} gesture={story.acting !== null ? (step === 'breakBread' ? 'bless' : 'speak') : shared ? 'bless' : 'rest'} />

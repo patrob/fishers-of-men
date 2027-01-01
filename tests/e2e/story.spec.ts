@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { BEATS } from '../../src/data/beats';
+import { TUNING } from '../../src/data/tuning';
 import { open, playChapter, state } from './play';
 
 // One test per chapter, so they can run side by side. Each ends by pressing Next into the following
@@ -15,13 +16,15 @@ for (const [i, beat] of BEATS.entries()) {
     }
     expect((await state(page)).beat).toBe(i);
 
-    const steps = await playChapter(page, hasTouch);
-    // Very short steps can fall between two looks at the page, but the order never changes.
-    const order = beat.steps.map((s) => s.id);
-    expect(steps).toEqual(order.filter((id) => steps.includes(id)));
-    expect(steps).toContain(order.at(-1));
+    await playChapter(page, hasTouch);
+    expect(await page.evaluate(() => window.__fom!.visited())).toEqual(beat.steps.map((s) => s.id));
+    if (beat.id === 'catch' || beat.id === 'loaves') expect(await page.evaluate(() => window.__fom!.sees('jesus'))).toBe(true);
+    // A blank or broken scene is a few flat colours, which makes a tiny PNG.
+    expect((await page.locator('canvas').screenshot()).byteLength).toBeGreaterThan(120_000);
 
     if (i + 1 < BEATS.length) {
+      // The card ignores presses while it settles; after that, one press must be enough.
+      await page.waitForTimeout(TUNING.cardHoldSeconds * 1000 + 100);
       await page.getByRole('button', { name: 'Next', exact: true }).click({ force: true });
       await expect.poll(async () => { const s = await state(page); return [s.beat, s.phase, s.ready]; }).toEqual([i + 1, 'play', true]);
     } else {

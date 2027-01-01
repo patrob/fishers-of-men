@@ -80,6 +80,7 @@ export function Effect({ kind, position, rotation = [-Math.PI / 2, 0, 0] }: { ki
     return () => {
       batch.deleteSystem(system);
       system.dispose();
+      system.material.dispose();
     };
   }, [batch, system]);
   return <primitive object={system.emitter} position={position} rotation={rotation} />;

@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -45,6 +46,13 @@ export class Shape {
 
 /** The one material almost everything shares. */
 export const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+/** `useMemo` for things that hold graphics memory: frees them when the scene goes away. */
+export function useDisposable<T extends { dispose(): void }>(make: () => T, deps: readonly unknown[] = []): T {
+  const thing = useMemo(make, deps); // eslint-disable-line react-hooks/exhaustive-deps -- callers pass the list
+  useEffect(() => () => thing.dispose(), [thing]);
+  return thing;
+}
 
 /** Small seeded random source, so every visit looks the same. */
 export function seeded(seed: number): () => number {

@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { BackSide, Color, Fog, ShaderMaterial, type DirectionalLight, type HemisphereLight, type Mesh } from 'three';
 import { player } from '../game/runtime';
+import { useDisposable } from './shape';
 
 export interface MoodPreset {
   top: string; horizon: string; fog: [near: number, far: number];
@@ -37,7 +38,7 @@ export function Mood({ name, shadows = true }: { name: MoodName; shadows?: boole
   const sun = useRef<DirectionalLight>(null);
   const hemi = useRef<HemisphereLight>(null);
   const dome = useRef<Mesh>(null);
-  const material = useMemo(skyMaterial, []);
+  const material = useDisposable(skyMaterial);
   const fog = useMemo(() => new Fog('#ffffff', 30, 90), []);
   const first = useRef(true);
   const goal = useMemo(() => ({

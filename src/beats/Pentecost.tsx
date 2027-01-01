@@ -1,6 +1,6 @@
 // Beat 4: Pentecost in Jerusalem (Acts 2).
 import { useFrame } from '@react-three/fiber';
-import { CuboidCollider, CylinderCollider } from '@react-three/rapier';
+import { CylinderCollider } from '@react-three/rapier';
 import { useMemo, useRef } from 'react';
 import { ConeGeometry, LatheGeometry, MeshBasicMaterial, Object3D, Vector2, type InstancedMesh } from 'three';
 import type { BeatDef } from '../data/beats';
@@ -12,12 +12,12 @@ import { Crowd, type Member } from '../scene/Crowd';
 import { FollowCamera } from '../scene/Director';
 import { Markers } from '../scene/Marker';
 import { Mood } from '../scene/Mood';
-import { Arena, Walker } from '../scene/Movers';
+import { Arena, RoomWalls, Walker } from '../scene/Movers';
 import { Effect, ParticleField } from '../scene/Particles';
 import { Person } from '../scene/Person';
 import { Props } from '../scene/Props';
 import { addColumn, addHouses, addOpenRoom } from '../scene/buildings';
-import { Shape, paint, seeded } from '../scene/shape';
+import { Shape, paint, seeded, useDisposable } from '../scene/shape';
 
 const ROOM = { x: 0, z: -9, w: 12, d: 7 };
 const MATTHIAS: Look = { robe: '#8a8f52', mantle: '#d9cba4', skin: '#b97f58', hair: '#33251c', hairStyle: 'short', beard: true };
@@ -35,10 +35,10 @@ const dummy = new Object3D();
 function Flames() {
   const ref = useRef<InstancedMesh>(null);
   const core = useRef<InstancedMesh>(null);
-  const geometry = useMemo(() => new LatheGeometry([[0, 0], [0.11, 0.09], [0.13, 0.2], [0.07, 0.38], [0, 0.58]].map(([r, y]) => new Vector2(r, y)), 8), []);
-  const inner = useMemo(() => new ConeGeometry(0.06, 0.26, 6).translate(0, 0.19, 0), []);
-  const outerPaint = useMemo(() => new MeshBasicMaterial({ color: '#ff9a2e', transparent: true, opacity: 0.88, fog: false }), []);
-  const innerPaint = useMemo(() => new MeshBasicMaterial({ color: '#fff2b0', fog: false }), []);
+  const geometry = useDisposable(() => new LatheGeometry([[0, 0], [0.11, 0.09], [0.13, 0.2], [0.07, 0.38], [0, 0.58]].map(([r, y]) => new Vector2(r, y)), 8), []);
+  const inner = useDisposable(() => new ConeGeometry(0.06, 0.26, 6).translate(0, 0.19, 0), []);
+  const outerPaint = useDisposable(() => new MeshBasicMaterial({ color: '#ff9a2e', transparent: true, opacity: 0.88, fog: false }), []);
+  const innerPaint = useDisposable(() => new MeshBasicMaterial({ color: '#fff2b0', fog: false }), []);
   const story = useStory();
   const arrived = isPast(story, 'spirit');
   useFrame(({ clock: c }) => {
@@ -77,7 +77,7 @@ export default function Pentecost({ beat }: { beat: BeatDef }) {
   const arrived = isPast(story, 'spirit');
   const baptized = isPast(story, 'baptize');
 
-  const city = useMemo(() => {
+  const city = useDisposable(() => {
     const s = new Shape();
     s.box([90, 1, 70], '#d9c199', { at: [0, -0.5, -8] });
     addOpenRoom(s, ROOM.x, ROOM.z, ROOM.w, ROOM.d, 3.1, '#e6d0a4', '#b98d62');
@@ -118,8 +118,7 @@ export default function Pentecost({ beat }: { beat: BeatDef }) {
       <FollowCamera height={8.4} back={10.5} />
       <mesh geometry={city} material={paint} castShadow receiveShadow />
       <Arena bounds={beat.bounds}>
-        <CuboidCollider args={[0.2, 2, ROOM.d / 2]} position={[ROOM.x - ROOM.w / 2 - 0.1, 2, ROOM.z]} />
-        <CuboidCollider args={[0.2, 2, ROOM.d / 2]} position={[ROOM.x + ROOM.w / 2 + 0.1, 2, ROOM.z]} />
+        <RoomWalls {...ROOM} />
         {pool && <CylinderCollider args={[1, 1.8]} position={[pool[0], 1, pool[1]]} />}
       </Arena>
       <Walker beat={beat} gesture={story.acting !== null ? 'speak' : step === 'spirit' ? 'bless' : 'rest'} />
