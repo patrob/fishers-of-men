@@ -11,7 +11,7 @@ import { heroOf } from '../data/roads';
 import { useGame } from '../game/store';
 import { BoatModel } from './BoatModel';
 import { Feeler, type Wall } from './climb';
-import { play, type Actor } from './people/actors';
+import { GIRTH, play, solid, type Actor } from './people/actors';
 import type { ClipName } from './people/motion';
 import { Follow, useActor } from './people/Person';
 import { GROUP } from './physics';
@@ -83,6 +83,16 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
     // A long stall becomes one big physics step, which can fling the body upward. Put it back.
     if (player.move !== 'climb' && player.move !== 'vault' && y > me.y + TUNING.jumpSpeed * TUNING.maxFrame + 0.1) {
       y = me.y;
+      body.setTranslation({ x, y: y + FEET, z }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    }
+    // On a slow computer one step can also carry a runner through the face of a wall, which then keeps them in, or throw them farther than anyone runs. Undo that step.
+    // The middle of the body never comes as near as `near` to a wall that holds.
+    const [mx, my, mz] = [x - player.x, y - player.y, z - player.z];
+    const moved = Math.hypot(mx, my, mz);
+    const near = moved + CAPSULE.radius / 3;
+    if ((player.move === 'ground' || player.move === 'air') && moved > 0.01 && (Math.hypot(mx, mz) > 1 || feeler.reach(player.x, player.y + 0.95, player.z, mx / moved, my / moved, mz / moved, near) < near)) {
+      ({ x, y, z } = player);
       body.setTranslation({ x, y: y + FEET, z }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     }
@@ -182,6 +192,15 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
         [x, y, z] = [cx, Math.max(y, 0), cz];
       }
     }
+    // People who walk about have no body in the physics: one that moves can throw the player across the map. Keep the two apart here, before it is drawn.
+    for (const who of solid) {
+      const apart = Math.hypot(x - who.x, z - who.z);
+      const least = CAPSULE.radius + GIRTH;
+      if (apart >= least || Math.abs(y - who.y) > 1.8) continue;
+      const [ox, oz] = apart > 0.01 ? [(x - who.x) / apart, (z - who.z) / apart] : [-dx, -dz];
+      [x, z] = [who.x + ox * least, who.z + oz * least];
+      body.setTranslation({ x, y: y + FEET, z }, true);
+    }
     Object.assign(player, { x, y, z });
     me.y = y;
     Object.assign(actor, { x, y: y + 0.02, z, heading: player.heading });
@@ -247,7 +266,7 @@ export function Ground({ geometry }: { geometry: BufferGeometry }) {
 }
 
 /** Makes people solid, so nobody walks through them. They cannot be climbed. */
-export const Solid = ({ at }: { at: ReadonlyArray<readonly [x: number, z: number, y?: number]> }) => at.map(([x, z, y = 0]) => <CylinderCollider key={`${x},${z}`} args={[1, 0.38]} position={[x, y + 1, z]} collisionGroups={GROUP.people} />);
+export const Solid = ({ at }: { at: ReadonlyArray<readonly [x: number, z: number, y?: number]> }) => at.map(([x, z, y = 0]) => <CylinderCollider key={`${x},${z}`} args={[1, GIRTH]} position={[x, y + 1, z]} collisionGroups={GROUP.people} />);
 
 /** The player in a boat: simple steering with a little glide. `load` (0..1) makes it ride lower. */
 export function Boat({ beat, gesture, mate, load = 0, children }: { beat: BeatDef; gesture?: ClipName | undefined; mate: Look; load?: number; children?: ReactNode }) {

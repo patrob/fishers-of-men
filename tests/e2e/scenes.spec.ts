@@ -17,32 +17,64 @@ const dismiss = async (page: Page) => {
 /** Peter has a body of his own, so he can be found in any scene. */
 const peter = (page: Page) => page.evaluate(() => window.__fom!.people().filter((a) => a.body === 'peter').map(({ x, z }) => ({ x, z })));
 
-for (const [beat, where] of [['nets', 'on the beach'], ['mountain', 'on the trail']] as const) {
+// `busy` is how long every frame is held up, in milliseconds: a slow computer takes big steps.
+for (const [beat, where, busy] of [['nets', 'on the beach', 0], ['mountain', 'on the trail', 0], ['nets', 'on a slow computer', 60], ['nets', 'on a very slow computer', 100]] as const) {
   test(`John cannot walk through Jesus ${where}`, async ({ page }) => {
     await open(page, '&quality=low');
     await enter(page, beat);
     await page.keyboard.down('ShiftLeft');
     await page.keyboard.down('KeyW');
-    const closest = await page.evaluate(() => new Promise<number>((resolve) => {
+    const closest = await page.evaluate((hold) => new Promise<number>((resolve) => {
       let nearest = Infinity;
-      const until = performance.now() + 7000;
+      const until = performance.now() + 9000;
       const look = () => {
         const fom = window.__fom!;
         const him = fom.people().find((a) => a.body === 'jesus')!;
         const me = fom.state();
         fom.look(Math.atan2(me.x - him.x, me.z - him.z));
         nearest = Math.min(nearest, Math.hypot(me.x - him.x, me.z - him.z));
+        const free = performance.now() + hold;
+        while (performance.now() < free);
         if (performance.now() < until) requestAnimationFrame(look);
         else resolve(nearest);
       };
       look();
-    }));
+    }), busy);
     await page.keyboard.up('KeyW');
     await page.keyboard.up('ShiftLeft');
     expect(closest).toBeLessThan(1.5);
     expect(closest).toBeGreaterThan(0.5);
   });
 }
+
+test('a runner on a very slow computer cannot end up inside the mountain', async ({ page }) => {
+  await open(page, '&quality=low');
+  await enter(page, 'mountain');
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.down('KeyW');
+  // Slantwise at the corner where the cliff and the trail meet, ten frames a second.
+  const { inside, leap } = await page.evaluate(() => new Promise<{ inside: number; leap: number }>((resolve) => {
+    let [count, most, was] = [0, 0, window.__fom!.state()];
+    const until = performance.now() + 9000;
+    const look = () => {
+      const now = window.__fom!.state();
+      const { x, y, z } = now;
+      most = Math.max(most, Math.hypot(x - was.x, z - was.z));
+      was = now;
+      window.__fom!.look(Math.atan2(x - 13, z - 8));
+      // Behind the first cliff the ground is 2.8 m up.
+      if (z < 10.5 && y < 2) count += 1;
+      const free = performance.now() + 100;
+      while (performance.now() < free);
+      if (performance.now() < until) requestAnimationFrame(look);
+      else resolve({ inside: count, leap: most });
+    };
+    look();
+  }));
+  expect(inside).toBe(0);
+  // Touching Jesus at the top of the trail once threw him thirty metres.
+  expect(leap).toBeLessThan(2);
+});
 
 test('Peter stays in the picture until his verse at the gate is read', async ({ page }) => {
   await open(page, '&quality=low');

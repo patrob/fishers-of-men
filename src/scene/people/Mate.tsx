@@ -1,14 +1,12 @@
 // People who walk with the player: along a route, or in the player's own footsteps.
 import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
-import { CylinderCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Group } from 'three';
 import type { Spot3, Vec2 } from '../../data/beats';
 import type { Look } from '../../data/disciples';
 import { TUNING } from '../../data/tuning';
 import { player } from '../../game/runtime';
-import { GROUP } from '../physics';
-import { play } from './actors';
+import { play, solid as solidPeople } from './actors';
 import type { ClipName } from './motion';
 import { useActor } from './Person';
 
@@ -59,8 +57,11 @@ export function Mate({ look, name = '', at, route, upTo = Infinity, order = 0, p
   const actor = useActor(look, { x: from[0], z: from[1], y: from[2] ?? height?.(from[0], from[1]) ?? 0, heading: Math.atan2(player.x - from[0], player.z - from[1]), clip: rest });
   const me = useRef({ speed: 0, leg: last });
   const tag = useRef<Group>(null);
-  const body = useRef<RapierRigidBody>(null);
-  const begin = useRef<[number, number, number]>([actor.x, actor.y, actor.z]).current;
+  useEffect(() => {
+    if (!solid) return;
+    solidPeople.add(actor);
+    return () => void solidPeople.delete(actor);
+  }, [actor, solid]);
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, TUNING.maxFrame);
     const s = me.current;
@@ -81,7 +82,6 @@ export function Mate({ look, name = '', at, route, upTo = Infinity, order = 0, p
     const floor = height?.(actor.x, actor.z) ?? goal[2] ?? 0;
     actor.y = floor + (leaping ? Math.abs(Math.sin(clock.elapsedTime * 4.6)) * 0.32 : 0);
     tag.current?.position.set(actor.x, actor.y, actor.z);
-    body.current?.setNextKinematicTranslation({ x: actor.x, y: actor.y, z: actor.z });
     const turn = v > 0.4 ? Math.atan2(dx, dz) : face ? Math.atan2(face[0] - actor.x, face[1] - actor.z) : Math.atan2(player.x - actor.x, player.z - actor.z);
     actor.heading += Math.atan2(Math.sin(turn - actor.heading), Math.cos(turn - actor.heading)) * (1 - Math.exp(-6 * dt));
     if (v < 0.35) play(actor, rest, { fade: 0.5 });
@@ -89,10 +89,5 @@ export function Mate({ look, name = '', at, route, upTo = Infinity, order = 0, p
     else if (v < 5.2) play(actor, 'jog', { rate: v / 3.7 });
     else play(actor, 'sprint', { rate: v / 6.4 });
   }, -3);
-  return (
-    <>
-      <group ref={tag} name={name} />
-      {solid && <RigidBody ref={body} type="kinematicPosition" colliders={false} position={begin}><CylinderCollider args={[1, 0.38]} position={[0, 1, 0]} collisionGroups={GROUP.people} /></RigidBody>}
-    </>
-  );
+  return <group ref={tag} name={name} />;
 }

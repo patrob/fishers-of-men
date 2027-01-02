@@ -19,6 +19,9 @@ export interface Actor {
 }
 
 export const actors = new Set<Actor>();
+/** Those who walk about and whom nobody may walk through, and how wide they are from the middle. */
+export const solid = new Set<Actor>();
+export const GIRTH = 0.38;
 
 /** Option numbers written by scripts/blender/make_people.py. */
 const DRAPE = 1, BEARD = 2, LONG_BEARD = 3, SHORT = 4, LONG = 5, VEIL = 6, CAPE = 7;
