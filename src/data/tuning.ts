@@ -11,6 +11,8 @@ export const TUNING = {
   maxFrame: 0.07,
   /** A verse or chapter card ignores presses for this long, so a child mashing the button still sees it. */
   cardHoldSeconds: 1,
+  /** One frame never counts for more than this toward holding a card, in seconds. */
+  maxStall: 0.1,
   climb: {
     /** How close a wall must be, from the middle of the body. */
     reach: 0.72,

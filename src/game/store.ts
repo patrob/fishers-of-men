@@ -39,8 +39,23 @@ interface GameStore {
 /** The map and the log open while walking or rowing, not over a card or the travel map. */
 export const canOpenPanel = ({ screen, story }: Pick<GameStore, 'screen' | 'story'>): boolean => screen === 'play' && story.phase === 'play' && stepOf(story)?.kind !== 'map';
 
-/** When the open card appeared. */
-let cardSince = 0;
+/** Seconds until the open card listens to a press, so that mashing cannot hide it. */
+let hold = 0;
+let holding = 0;
+/** Counts only while the picture moves: a frozen page is no time to read. */
+function holdCard(): void {
+  hold = TUNING.cardHoldSeconds;
+  cancelAnimationFrame(holding);
+  let last = performance.now();
+  const tick = () => {
+    const now = performance.now();
+    hold -= Math.min((now - last) / 1000, TUNING.maxStall);
+    last = now;
+    if (hold > 0) holding = requestAnimationFrame(tick);
+  };
+  holding = requestAnimationFrame(tick);
+}
+export const cardHeld = (): boolean => hold > 0;
 const saved = loadSave();
 /** The chapter that Start begins for the chosen disciple, as a place in BEATS. */
 export const resumeBeat = ({ discipleId, roads }: Pick<GameStore, 'discipleId' | 'roads'>): number => roadOf(DISCIPLES.find((d) => d.id === discipleId)!)[progressOf(roads, discipleId).resume]!;
@@ -64,15 +79,15 @@ export const useGame = create<GameStore>()((set, get) => ({
   },
   playBeat: (beat) => {
     if (!BEATS[beat]) return;
-    cardSince = performance.now();
+    holdCard();
     set({ screen: 'play', discipleId: heroOf(beat).id, story: startBeat(beat), run: get().run + 1, near: null, surveyed: false, panel: null });
   },
   send: (event) => {
     const before = get().story;
-    if ((event.type === 'dismiss' || event.type === 'next') && performance.now() - cardSince < TUNING.cardHoldSeconds * 1000) return;
+    if ((event.type === 'dismiss' || event.type === 'next') && cardHeld()) return;
     const story = reduce(before, event);
     if (story === before) return;
-    if (story.phase !== 'play') cardSince = performance.now();
+    if (story.phase !== 'play') holdCard();
     if (story.phase === 'beatDone') {
       const hero = heroOf(story.beat);
       const road = roadOf(hero);

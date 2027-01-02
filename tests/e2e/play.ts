@@ -4,6 +4,9 @@ import type { fomHook } from '../../src/game/debug';
 export type Snapshot = ReturnType<typeof fomHook.state>;
 export const state = (page: Page): Promise<Snapshot> => page.evaluate(() => window.__fom!.state());
 
+/** A card ignores presses for a moment. After this, one press must be enough. */
+export const settled = (page: Page) => expect.poll(async () => (await state(page)).held, { timeout: 20_000, intervals: [30] }).toBe(false);
+
 /** Opens the game and collects anything that would mean a broken or chatty page. */
 export async function open(page: Page, query = ''): Promise<{ errors: string[]; strangers: string[] }> {
   const errors: string[] = [];

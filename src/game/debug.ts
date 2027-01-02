@@ -4,7 +4,7 @@ import type { RootState } from '@react-three/fiber';
 import { autopilot, player, view } from './runtime';
 import { beatIndex, type BeatId } from '../data/beats';
 import { beatOf, isEnding, startBeat, stepOf } from './machine';
-import { useGame } from './store';
+import { cardHeld, useGame } from './store';
 import { actors, type Actor } from '../scene/people/actors';
 
 export const debug = new URLSearchParams(location.search).has('debug');
@@ -34,7 +34,7 @@ export const fomHook = {
   state() {
     const { screen, story, near, discipleId } = useGame.getState();
     const step = stepOf(story);
-    return { screen, discipleId, phase: story.phase, beat: story.beat, step: step?.id ?? null, kind: step?.kind ?? null, done: story.done.length, acting: story.acting !== null, ready: player.run === useGame.getState().run, ended: isEnding(story), near, x: player.x, y: player.y, z: player.z, yaw: view.yaw, move: player.move, speed: player.speed, seen: player.seen, blended: player.blended, caught: useGame.getState().caught };
+    return { screen, discipleId, phase: story.phase, beat: story.beat, step: step?.id ?? null, kind: step?.kind ?? null, done: story.done.length, acting: story.acting !== null, ready: player.run === useGame.getState().run, ended: isEnding(story), near, x: player.x, y: player.y, z: player.z, yaw: view.yaw, held: cardHeld(), move: player.move, speed: player.speed, seen: player.seen, blended: player.blended, caught: useGame.getState().caught };
   },
   visited: () => visited,
   /** Is something with this name in the 3D scene? */

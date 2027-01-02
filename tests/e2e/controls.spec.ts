@@ -102,6 +102,23 @@ test('mashing the button cannot hide a verse, and a finished chapter stays unloc
   await expect.poll(async () => (await state(page)).beat).toBe(2);
 });
 
+test('a frozen picture does not count as time to read a verse', async ({ page }) => {
+  await open(page, '&quality=low');
+  await page.evaluate(() => { window.__fom!.goTo('catch'); window.__fom!.autopilot(true); });
+  // The moment the card opens, the page freezes for longer than the card is held. Then the player presses.
+  const shown = await page.evaluate(() => new Promise<string | null | undefined>((resolve) => {
+    const look = () => {
+      if (window.__fom!.state().phase !== 'verse') return void requestAnimationFrame(look);
+      const until = performance.now() + 1300;
+      while (performance.now() < until);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+      setTimeout(() => resolve(document.querySelector('.verse')?.getAttribute('aria-label')), 200);
+    };
+    look();
+  }));
+  expect(shown).toBe('Luke 5:4');
+});
+
 test('Space travels on the map, and still acts after a button was clicked', async ({ page }) => {
   await open(page);
   await page.evaluate(() => window.__fom!.goTo('church'));

@@ -1,7 +1,7 @@
 // Things a player would see go wrong in a scene, each of which once did.
 import { expect, test, type Page } from '@playwright/test';
 import type { BeatId } from '../../src/data/beats';
-import { open, state } from './play';
+import { open, settled, state } from './play';
 
 const enter = async (page: Page, beat: BeatId, step?: string) => {
   await page.evaluate((id) => window.__fom!.goTo(id), beat);
@@ -11,7 +11,7 @@ const enter = async (page: Page, beat: BeatId, step?: string) => {
 const phase = (page: Page, wanted: string) => expect.poll(async () => (await state(page)).phase, { timeout: 60_000, intervals: [30] }).toBe(wanted);
 /** Reads the card for long enough, then goes on. */
 const dismiss = async (page: Page) => {
-  await page.waitForTimeout(1200);
+  await settled(page);
   await page.keyboard.press('Space');
 };
 /** Peter has a body of his own, so he can be found in any scene. */
@@ -84,6 +84,7 @@ test('Peter stays in the picture until his verse at the gate is read', async ({ 
   await page.waitForTimeout(1500);
   const [him] = await peter(page);
   expect(Math.hypot(him!.x + 7, him!.z - 8.6)).toBeLessThan(0.5);
+  await settled(page);
   await page.keyboard.press('Space');
   await expect.poll(async () => (await peter(page))[0]!.z, { timeout: 15_000 }).toBeLessThan(-5);
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, playChapter, state } from './play';
+import { open, playChapter, settled, state } from './play';
 
 const chapter = (page: Page, name: string) => page.getByRole('navigation', { name: 'Chapters' }).getByRole('button', { name });
 
@@ -29,7 +29,7 @@ test('the chapter in Ephesus says that it is church tradition, before it starts 
   const card = page.getByRole('dialog', { name: 'About this chapter' });
   await expect(card).toContainText('This chapter is not in the Bible');
   await expect(card).toContainText('Church tradition');
-  await page.waitForTimeout(1200);
+  await settled(page);
   await card.getByRole('button', { name: 'Continue' }).click({ force: true });
   await expect(card).toBeHidden();
   await page.evaluate(() => window.__fom!.skipTo('invite'));
@@ -126,7 +126,7 @@ test('the healed man walks in through the gate instead of appearing behind it', 
   await expect.poll(async () => (await state(page)).ready, { timeout: 15_000 }).toBe(true);
   await page.evaluate(() => window.__fom!.skipTo('rise'));
   await expect.poll(async () => (await state(page)).phase, { timeout: 15_000 }).toBe('verse');
-  await page.waitForTimeout(1200);
+  await settled(page);
   // The player has not moved from the street, so the man's distance says where he is: 30 m at his place, 38 m in the court.
   await page.keyboard.press('Space');
   await page.waitForTimeout(250);

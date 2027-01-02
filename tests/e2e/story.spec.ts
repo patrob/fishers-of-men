@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { BEATS } from '../../src/data/beats';
 import { heroOf, nextOf, roadOf } from '../../src/data/roads';
-import { TUNING } from '../../src/data/tuning';
-import { open, playChapter, state } from './play';
+import { open, playChapter, settled, state } from './play';
 
 // One test per chapter, so they can run side by side. Each ends by pressing Next into the following
 // chapter, so together they cover both roads: Peter's from the night boat, and John's from the nets, each to its ending.
@@ -32,7 +31,7 @@ for (const [i, beat] of BEATS.entries()) {
 
     if (next !== undefined) {
       // The card ignores presses while it settles; after that, one press must be enough.
-      await page.waitForTimeout(TUNING.cardHoldSeconds * 1000 + 100);
+      await settled(page);
       await page.getByRole('button', { name: 'Next', exact: true }).click({ force: true });
       await expect.poll(async () => { const s = await state(page); return [s.beat, s.phase, s.ready]; }).toEqual([next, BEATS[next]!.note ? 'note' : 'play', true]);
     } else {
