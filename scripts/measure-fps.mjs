@@ -9,7 +9,7 @@ const [browsers, qualities] = [process.argv[2]?.split(',') ?? ['chromium', 'webk
 const PORT = 4181;
 const SECONDS = 2.5;
 /** A busy moment in each beat. */
-const STEPS = { night: 'cast', catch: 'hear', loaves: 'serve', pentecost: 'speak', church: 'invite', prison: 'sneak' };
+const STEPS = { night: 'cast', catch: 'hear', loaves: 'serve', pentecost: 'speak', church: 'invite', prison: 'sneak', nets: 'mend', mountain: 'cloud', tomb: 'race', gate: 'tell', ephesus: 'invite' };
 const server = spawn('npx', ['--no-install', 'vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'], detached: true });
 await once(server.stdout, 'data');
 

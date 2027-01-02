@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { IconId } from '../data/beats';
 
-export type UiIcon = IconId | 'play' | 'speaker' | 'sound' | 'muted' | 'lock' | 'home' | 'again' | 'check' | 'jump' | 'climb' | 'run' | 'log' | 'low' | 'medium' | 'high' | 'eye';
+export type UiIcon = IconId | 'play' | 'speaker' | 'sound' | 'muted' | 'lock' | 'home' | 'again' | 'check' | 'jump' | 'climb' | 'mouse' | 'slow' | 'fast' | 'log' | 'low' | 'medium' | 'high' | 'eye';
 
 const FISH = <path d="M4 24c8-12 22-12 30 0l9-8v16l-9-8C26 36 12 36 4 24Zm9-3.2a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z" fillRule="evenodd" />;
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -29,6 +29,14 @@ const ICONS: Record<UiIcon, ReactNode> = {
   jump: <g {...line} strokeWidth={5}><path d="M24 34V9M13 19 24 8l11 11M11 42h26" /></g>,
   climb: <><path d="M4 44V30h13V18h13V6h14v38H4Z" opacity=".45" /><path d="M8 24 24 8M14 7h11v11" {...line} /></>,
   run: <><circle cx="31" cy="8" r="5" /><path d="M14 18l10-4 7 8 8 1M25 16l-5 13 9 5-3 11M19 30l-5 7H5" {...line} strokeWidth={5} /></>,
+  mountain: <path d="M17 10l8 13 5-7 15 25H3L17 10Zm0 8-4 8 4-1 4 2-4-9Z" fillRule="evenodd" />,
+  cloud: <path d="M14 39a10 10 0 0 1-1-20 12 12 0 0 1 22.500-2A11 11 0 0 1 35 39H14Z" />,
+  tomb: <><path d="M4 42V22C4 11 11 5 20 5s16 6 16 17v2a11 11 0 0 0-7-2v-1a9 9 0 0 0-18 0v21H4Z" /><circle cx="33" cy="33" r="10" /></>,
+  gate: <path d="M4 6h40v6H4V6Zm2 9h7v27H6V15Zm29 0h7v27h-7V15ZM16 42V26a8 8 0 0 1 16 0v16h-7V20h-2v22h-7Z" fillRule="evenodd" />,
+  scroll: <path d="M12 5h27a5 5 0 0 1 0 10h-3v22a6 6 0 0 1-6 6H8a5 5 0 0 1 0-10h3V10a5 5 0 0 1 1-5Zm5 11v4h13v-4H17Zm0 8v4h13v-4H17Z" fillRule="evenodd" />,
+  mouse: <path d="M24 3c9 0 14 7 14 16v10c0 9-5 16-14 16S10 38 10 29V19C10 10 15 3 24 3Zm-2 8v9h4v-9h-4Z" fillRule="evenodd" />,
+  slow: <path d="M6 31c0-9 6-16 15-16s14 6 15 14c3-1 2-7 5-8 4-1 6 3 4 6-2 4-5 6-9 7l1 5h-6l-2-5H17l-2 5H9l1-5c-3 0-4-1-4-3Z" />,
+  fast: <path d="M28 5c4 2 6 6 6 11l7 5c3 2 2 6-1 6h-6c-1 3-3 5-5 6l7 6h-8l-8-5c-5 1-8 4-10 7l-4-2c1-3 3-5 5-7-3 0-6-2-5-5 2-6 8-10 16-10l6-2c-2-3-2-6 0-10Z" />,
   log: <path d="M10 4h22l7 7v33H10V4Zm6 12v4h17v-4H16Zm0 9v4h17v-4H16Zm0 9v4h11v-4H16Z" fillRule="evenodd" />,
   low: <><rect x="6" y="28" width="9" height="14" rx="2" /><rect x="19.5" y="18" width="9" height="24" rx="2" opacity=".3" /><rect x="33" y="6" width="9" height="36" rx="2" opacity=".3" /></>,
   medium: <><rect x="6" y="28" width="9" height="14" rx="2" /><rect x="19.5" y="18" width="9" height="24" rx="2" /><rect x="33" y="6" width="9" height="36" rx="2" opacity=".3" /></>,

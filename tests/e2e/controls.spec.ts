@@ -7,11 +7,11 @@ const start = async (page: Page) => {
   await expect.poll(async () => (await state(page)).ready).toBe(true);
 };
 
-test('only Peter can be chosen, and the other ten are waiting', async ({ page }) => {
+test('Peter and John can be chosen, and the other nine are waiting', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('radio')).toHaveCount(11);
-  await expect(page.getByRole('radio', { disabled: false })).toHaveCount(1);
+  await expect(page.getByRole('radio', { disabled: false })).toHaveCount(2);
   await expect(page.getByRole('radio', { name: 'Peter' })).toBeChecked();
 });
 
@@ -60,23 +60,26 @@ test('a long stall cannot push Peter out of the world', async ({ page }) => {
   await expect.poll(async () => (await state(page)).x, { timeout: 8_000 }).toBeGreaterThan(-14);
 });
 
-test('Peter cannot walk through Jesus', async ({ page }) => {
+// `busy` is how long every frame is held up, in milliseconds: a slow computer takes big steps.
+for (const [where, busy] of [['', 0], [' on a slow computer', 100]] as const) test(`Peter cannot walk through Jesus${where}`, async ({ page }) => {
   await open(page);
   await page.evaluate(() => window.__fom!.goTo('loaves'));
   await expect.poll(async () => (await state(page)).ready).toBe(true);
   await page.keyboard.down('ArrowUp');
   // Watch every frame: passing through takes only a moment.
-  const closest = await page.evaluate(() => new Promise<number>((resolve) => {
+  const closest = await page.evaluate((hold) => new Promise<number>((resolve) => {
     let nearest = Infinity;
-    const until = performance.now() + 5000;
+    const until = performance.now() + (hold ? 9000 : 5000);
     const look = () => {
       const { x, z } = window.__fom!.state();
       nearest = Math.min(nearest, Math.hypot(x, z + 3.8));
+      const free = performance.now() + hold;
+      while (performance.now() < free);
       if (performance.now() < until) requestAnimationFrame(look);
       else resolve(nearest);
     };
     look();
-  }));
+  }), busy);
   expect(closest).toBeLessThan(1.5);
   expect(closest).toBeGreaterThan(0.55);
 });
@@ -100,6 +103,23 @@ test('mashing the button cannot hide a verse, and a finished chapter stays unloc
   await expect(page.getByRole('button', { name: '3. Loaves and Fish' })).toBeEnabled();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect.poll(async () => (await state(page)).beat).toBe(2);
+});
+
+test('a frozen picture does not count as time to read a verse', async ({ page }) => {
+  await open(page, '&quality=low');
+  await page.evaluate(() => { window.__fom!.goTo('catch'); window.__fom!.autopilot(true); });
+  // The moment the card opens, the page freezes for longer than the card is held. Then the player presses.
+  const shown = await page.evaluate(() => new Promise<string | null | undefined>((resolve) => {
+    const look = () => {
+      if (window.__fom!.state().phase !== 'verse') return void requestAnimationFrame(look);
+      const until = performance.now() + 1300;
+      while (performance.now() < until);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+      setTimeout(() => resolve(document.querySelector('.verse')?.getAttribute('aria-label')), 200);
+    };
+    look();
+  }));
+  expect(shown).toBe('Luke 5:4');
 });
 
 test('Space travels on the map, and still acts after a button was clicked', async ({ page }) => {

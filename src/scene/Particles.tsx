@@ -62,6 +62,12 @@ const EFFECTS = {
     shape: new GridEmitter({ width: 15, height: 9, column: 14, row: 10 }),
     behaviors: [fade(rgb(1, 0.95, 0.8), rgb(1, 0.85, 0.55), 0.55)],
   }),
+  mist: (): ParticleSystemParameters => ({
+    duration: 4, looping: true, worldSpace: true, material: soft(), renderMode: RenderMode.BillBoard,
+    startLife: new IntervalValue(3, 5), startSpeed: new IntervalValue(0.1, 0.5), startSize: new IntervalValue(4, 8),
+    emissionOverTime: new ConstantValue(16), shape: new SphereEmitter({ radius: 9 }),
+    behaviors: [fade(rgb(1, 1, 0.98), rgb(0.95, 0.96, 1), 0.3)],
+  }),
   embers: (): ParticleSystemParameters => ({
     duration: 3, looping: true, worldSpace: true, material: glow(), renderMode: RenderMode.BillBoard,
     startLife: new IntervalValue(1.2, 2.4), startSpeed: new IntervalValue(0.15, 0.5), startSize: new IntervalValue(0.05, 0.13),

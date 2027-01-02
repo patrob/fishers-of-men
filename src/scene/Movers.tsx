@@ -1,16 +1,17 @@
 import { useFrame } from '@react-three/fiber';
-import { CuboidCollider, CylinderCollider, RigidBody, useRapier } from '@react-three/rapier';
+import { CuboidCollider, CylinderCollider, RigidBody, TrimeshCollider, useRapier } from '@react-three/rapier';
 import { Ecctrl, type EcctrlHandle } from 'ecctrl';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Group } from 'three';
-import type { BeatDef } from '../data/beats';
+import type { BufferGeometry, Group } from 'three';
+import { beatIndex, type BeatDef } from '../data/beats';
 import type { Look } from '../data/disciples';
 import { TUNING } from '../data/tuning';
 import { autopilot, checkpoint, player, readStick, takeJump, view } from '../game/runtime';
-import { useDisciple, useGame } from '../game/store';
+import { heroOf } from '../data/roads';
+import { useGame } from '../game/store';
 import { BoatModel } from './BoatModel';
 import { Feeler, type Wall } from './climb';
-import { play, type Actor } from './people/actors';
+import { GIRTH, play, solid, type Actor } from './people/actors';
 import type { ClipName } from './people/motion';
 import { Follow, useActor } from './people/Person';
 import { GROUP } from './physics';
@@ -19,6 +20,8 @@ import { swell } from './Water';
 const CAPSULE = { half: 0.45, radius: 0.3, float: 0.2 };
 const FEET = CAPSULE.half + CAPSULE.radius + CAPSULE.float;
 const still = { x: 0, y: 0, sprint: false };
+/** Whose chapter it is, which behind the menus need not be the disciple who is chosen there. */
+const heroLook = (beat: BeatDef): Look => heroOf(beatIndex(beat.id)).look;
 
 function stick(): { x: number; y: number; sprint: boolean } {
   const { screen, story, panel } = useGame.getState();
@@ -31,12 +34,12 @@ const frozen = { until: 0 };
  * Puts the player at the start when a scene mounts. If this visit is already under way (the canvas is rebuilt when the
  * picture quality changes), they stay where they are. Returns a check for "is this scene still the current one?"
  */
-function useVisit({ start: [x, z] }: BeatDef, heading = Math.PI): () => boolean {
+function useVisit({ start: [x, z, y = 0] }: BeatDef, heading = Math.PI): () => boolean {
   const [run] = useState(() => useGame.getState().run);
   useLayoutEffect(() => {
-    if (player.run !== run) Object.assign(player, { x, z, y: 0, heading, run });
+    if (player.run !== run) Object.assign(player, { x, z, y, heading, run });
     Object.assign(player, { speed: 0, move: 'ground', blended: false, seen: 0, canClimb: false });
-  }, [x, z, heading, run]);
+  }, [x, z, y, heading, run]);
   return () => useGame.getState().run === run;
 }
 
@@ -56,11 +59,10 @@ function chooseClip(actor: Actor, gesture: ClipName | undefined, airborne: numbe
 }
 
 /** The player on foot: an Ecctrl capsule that also climbs walls, pulls itself over ledges and leaps gaps. */
-export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carrying }: { beat: BeatDef; gesture?: ClipName | undefined; gestureRate?: number; heading?: number; carrying?: ReactNode }) {
+export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carrying, look: dressed }: { beat: BeatDef; /** Overrides how the disciple looks, for a chapter set years later. */ look?: Look; gesture?: ClipName | undefined; gestureRate?: number; heading?: number; carrying?: ReactNode }) {
   const handle = useRef<EcctrlHandle>(null);
-  const { look } = useDisciple();
-  const actor = useActor(look, { x: beat.start[0], z: beat.start[1], heading, clip: gesture ?? 'idle', time: 0 });
-  const [from] = useState(() => (player.run === useGame.getState().run ? [player.x, player.y, player.z] as const : [beat.start[0], 0, beat.start[1]] as const));
+  const actor = useActor(dressed ?? heroLook(beat), { x: beat.start[0], y: beat.start[2] ?? 0, z: beat.start[1], heading, clip: gesture ?? 'idle', time: 0 });
+  const [from] = useState(() => (player.run === useGame.getState().run ? [player.x, player.y, player.z] as const : [beat.start[0], beat.start[2] ?? 0, beat.start[1]] as const));
   const current = useVisit(beat, heading);
   const { world, rapier } = useRapier();
   const feeler = useMemo(() => new Feeler(world, rapier), [world, rapier]);
@@ -81,6 +83,16 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
     // A long stall becomes one big physics step, which can fling the body upward. Put it back.
     if (player.move !== 'climb' && player.move !== 'vault' && y > me.y + TUNING.jumpSpeed * TUNING.maxFrame + 0.1) {
       y = me.y;
+      body.setTranslation({ x, y: y + FEET, z }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    }
+    // On a slow computer one step can also carry a runner through the face of a wall, which then keeps them in, or throw them farther than anyone runs. Undo that step.
+    // The middle of the body never comes as near as `near` to a wall that holds.
+    const [mx, my, mz] = [x - player.x, y - player.y, z - player.z];
+    const moved = Math.hypot(mx, my, mz);
+    const near = moved + CAPSULE.radius / 3;
+    if ((player.move === 'ground' || player.move === 'air') && moved > 0.01 && (Math.hypot(mx, mz) > 1 || feeler.reach(player.x, player.y + 0.95, player.z, mx / moved, my / moved, mz / moved, near) < near)) {
+      ({ x, y, z } = player);
       body.setTranslation({ x, y: y + FEET, z }, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     }
@@ -180,6 +192,16 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
         [x, y, z] = [cx, Math.max(y, 0), cz];
       }
     }
+    // People who walk about have no body in the physics: one that moves can throw the player across the map. Keep the two apart here, before it is drawn.
+    // People who stand still do have one, but a long step can press the player into it.
+    for (const who of solid) {
+      const apart = Math.hypot(x - who.x, z - who.z);
+      const least = CAPSULE.radius + GIRTH;
+      if (apart >= least || Math.abs(y - who.y) > 1.8) continue;
+      const [ox, oz] = apart > 0.01 ? [(x - who.x) / apart, (z - who.z) / apart] : [-dx, -dz];
+      [x, z] = [who.x + ox * least, who.z + oz * least];
+      body.setTranslation({ x, y: y + FEET, z }, true);
+    }
     Object.assign(player, { x, y, z });
     me.y = y;
     Object.assign(actor, { x, y: y + 0.02, z, heading: player.heading });
@@ -238,15 +260,30 @@ export const Block = ({ at: [x, y, z], size: [w, h, d] }: { at: readonly [number
   <CuboidCollider args={[w / 2, h / 2, d / 2]} position={[x, y + h / 2, z]} collisionGroups={GROUP.solid} />
 );
 
+/** Uneven ground to walk on, from the same geometry that is drawn. */
+export function Ground({ geometry }: { geometry: BufferGeometry }) {
+  const args = useMemo<[Float32Array, Uint32Array]>(() => [Float32Array.from(geometry.attributes['position']!.array), Uint32Array.from(geometry.index!.array)], [geometry]);
+  return <RigidBody type="fixed" colliders={false}><TrimeshCollider args={args} collisionGroups={GROUP.solid} /></RigidBody>;
+}
+
+type Place = readonly [x: number, z: number, y?: number];
+/** Somebody who stands still. The physics slides the player round them, and the Walker keeps the two apart when one long step would not. */
+function Standing({ at: [x, z, y = 0] }: { at: Place }) {
+  useEffect(() => {
+    const who = { x, y, z };
+    solid.add(who);
+    return () => void solid.delete(who);
+  }, [x, y, z]);
+  return <CylinderCollider args={[1, GIRTH]} position={[x, y + 1, z]} collisionGroups={GROUP.people} />;
+}
 /** Makes people solid, so nobody walks through them. They cannot be climbed. */
-export const Solid = ({ at }: { at: ReadonlyArray<readonly [number, number]> }) => at.map(([x, z]) => <CylinderCollider key={`${x},${z}`} args={[1, 0.38]} position={[x, 1, z]} collisionGroups={GROUP.people} />);
+export const Solid = ({ at }: { at: readonly Place[] }) => at.map((place) => <Standing key={`${place[0]},${place[1]}`} at={place} />);
 
 /** The player in a boat: simple steering with a little glide. `load` (0..1) makes it ride lower. */
 export function Boat({ beat, gesture, mate, load = 0, children }: { beat: BeatDef; gesture?: ClipName | undefined; mate: Look; load?: number; children?: ReactNode }) {
   const ref = useRef<Group>(null);
   const v = useRef({ x: 0, z: 0 });
-  const { look } = useDisciple();
-  const actor = useActor(look);
+  const actor = useActor(heroLook(beat));
   const friend = useActor(mate);
   const current = useVisit(beat);
   useEffect(() => {

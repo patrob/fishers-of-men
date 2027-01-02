@@ -19,6 +19,9 @@ export interface Actor {
 }
 
 export const actors = new Set<Actor>();
+/** Those whom nobody may walk through, and how wide they are from the middle. */
+export const solid = new Set<Readonly<Pick<Actor, 'x' | 'y' | 'z'>>>();
+export const GIRTH = 0.38;
 
 /** Option numbers written by scripts/blender/make_people.py. */
 const DRAPE = 1, BEARD = 2, LONG_BEARD = 3, SHORT = 4, LONG = 5, VEIL = 6, CAPE = 7;
@@ -31,7 +34,8 @@ const pack = (hex: string, over?: readonly [number, number, number]): number => 
 /** The skin picture is light; tints are measured against it. */
 const PALE = [0.72, 0.44, 0.3] as const;
 
-export function makeActor(look: Look, at: Partial<Actor> = {}): Actor {
+/** What a look means for an actor: body, size, extras and tints. */
+function clothes(look: Look): Pick<Actor, 'body' | 'scale' | 'wears' | 'robe' | 'mantle' | 'hair' | 'cloth' | 'skin'> {
   const body = look.body ?? 'man';
   const style = look.hairStyle ?? 'short';
   const options = [look.mantle ? DRAPE : 0, look.mantle || body === 'guard' ? CAPE : CAPE];
@@ -39,14 +43,21 @@ export function makeActor(look: Look, at: Partial<Actor> = {}): Actor {
   if (style === 'short') options.push(SHORT);
   if (style === 'long') options.push(LONG);
   if (style === 'cloth') options.push(VEIL, ...(body === 'man' ? [SHORT] : []));
-  const actor: Actor = {
-    body, x: 0, y: 0, z: 0, heading: 0, scale: look.scale ?? 1, visible: true, rate: 1,
-    clip: 'idle', time: Math.random() * 4, before: 'idle', beforeTime: 0, blend: 1, fade: 0.25,
+  return {
+    body, scale: look.scale ?? 1,
     wears: options.reduce((sum, o) => sum | (o ? 1 << o : 0), 0),
     robe: pack(look.robe), mantle: pack(look.mantle ?? look.robe), hair: pack(look.hair), cloth: pack(look.cloth ?? '#e8dcc0'), skin: pack(look.skin, PALE),
   };
-  return Object.assign(actor, at);
 }
+
+export function makeActor(look: Look, at: Partial<Actor> = {}): Actor {
+  return {
+    ...clothes(look), x: 0, y: 0, z: 0, heading: 0, visible: true, rate: 1,
+    clip: 'idle', time: Math.random() * 4, before: 'idle', beforeTime: 0, blend: 1, fade: 0.25, ...at,
+  };
+}
+/** Changes what somebody wears, and nothing else. */
+export const dress = (actor: Actor, look: Look): void => void Object.assign(actor, clothes(look));
 
 /** Cross-fades to another clip. Asking for the clip that is already playing does nothing. */
 export function play(actor: Actor, clip: ClipName, { fade = 0.22, from = 0, rate = 1 } = {}): void {

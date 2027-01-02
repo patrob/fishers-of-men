@@ -1,16 +1,26 @@
 // What M and J open: a hand-drawn town plan, and the list of this chapter's tasks.
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { BeatId } from '../data/beats';
-import { CAESAREA, JERUSALEM, type Town } from '../data/towns';
+import { LOOK, useSettings } from '../game/settings';
+import { CAESAREA, EPHESUS, JERUSALEM, TOMB_ROAD, TOMB_WALL, type Town } from '../data/towns';
 import { beatOf, liveTargets, stepOf } from '../game/machine';
 import { player } from '../game/runtime';
-import { useGame, useStory } from '../game/store';
+import { useGame, useStory, type PanelKind } from '../game/store';
 import { Icon } from './Icon';
 
 interface Plan { town: Town; name: string; box: readonly [x: number, z: number, w: number, d: number]; extra?: ReactNode; places: ReadonlyArray<readonly [name: string, x: number, z: number]> }
 const PLANS: Partial<Record<BeatId, Plan>> = {
   pentecost: { town: JERUSALEM, name: 'Jerusalem', box: [-54, -46, 108, 76], places: [['Upper room', 0, -4], ['Pool', 4.6, 7.4], ['To the Temple', 26, -43.4]], extra: <><rect x="-6" y="-12.5" width="12" height="7" fill="#c98f4e" stroke="#6b4526" strokeWidth=".35" /><circle cx="4.6" cy="3.6" r="1.9" fill="#6fa9ac" stroke="#6b4526" strokeWidth=".3" /></> },
   church: { town: CAESAREA, name: 'Caesarea', box: [-40, -32, 72, 62], places: [['Harbour', -27, 0], ['House church', 0, -4.2]], extra: <><path d="M-60-60H-14.800V60H-60Z" fill="#8fbcbc" /><path d="M-35-14q2-1.500 4 0t4 0M-28 8q2-1.500 4 0t4 0M-38 16q2-1.500 4 0t4 0" stroke="#5f9698" strokeWidth=".5" fill="none" /><rect x="-5.2" y="-12.4" width="10.4" height="6.400" fill="#c98f4e" stroke="#6b4526" strokeWidth=".35" /></> },
+};
+const INK = { stroke: '#6b4526', strokeWidth: '.35' } as const;
+PLANS.tomb = {
+  town: TOMB_ROAD, name: 'The way to the tomb', box: [-90, -58, 180, 100], places: [['City gate', 0, -25.5], ['Garden', -12, -40], ['Tomb', 11.5, -50.6]],
+  extra: <><rect x="-90" y="-90" width="180" height="67" fill="#c5cf97" />{TOMB_WALL.map(([x, z, w, d]) => <rect key={x} x={x - w / 2} y={z - d / 2} width={w} height={d} fill="#cdb98d" {...INK} />)}<rect x="-3" y="-54.500" width="10" height="5.500" fill="#b9a98a" {...INK} /></>,
+};
+PLANS.ephesus = {
+  town: EPHESUS, name: 'Ephesus', box: [-44, -33, 88, 66], places: [['House church', 0, -19.6], ['Theatre', 36, -6], ['To the harbour', -36, 0]],
+  extra: <><rect x="-4.800" y="-18" width="9.600" height="6" fill="#c98f4e" {...INK} />{[7, 5, 3].map((r) => <circle key={r} cx="37" cy="2" r={r} fill="#eedcb6" {...INK} />)}</>,
 };
 PLANS.prison = { ...PLANS.pentecost!, places: [['Prison', -41, -9], ['House of Mary', -25.2, 13.6], ['Upper room', 0, -4]] };
 
@@ -20,7 +30,7 @@ function TownPlan({ plan }: { plan: Plan }) {
   const story = useStory();
   const surveyed = useGame((s) => s.surveyed);
   const step = stepOf(story);
-  // Peter lives in Jerusalem by the prison chapter, so he knows the streets.
+  // Where there is no tower to climb, the disciple already knows the streets.
   const known = surveyed || !beatOf(story).steps.some((s) => s.sweep);
   const me = useRef<SVGGElement>(null);
   const clear = useRef<SVGCircleElement>(null);
@@ -62,14 +72,29 @@ function TownPlan({ plan }: { plan: Plan }) {
   );
 }
 
-export function Panel({ kind }: { kind: 'map' | 'log' }) {
+/** How fast the mouse turns the camera: from the tortoise to the hare. */
+function MouseSpeed() {
+  const { look, setLook } = useSettings();
+  return (
+    <section className="panel speed" role="dialog" aria-label="Mouse speed">
+      <i><Icon id="mouse" /></i>
+      <span><Icon id="slow" /></span>
+      <input type="range" aria-label="Mouse speed" min={LOOK.slowest} max={LOOK.fastest} step={LOOK.step} value={look} onChange={(e) => setLook(Number(e.target.value))} />
+      <span><Icon id="fast" /></span>
+    </section>
+  );
+}
+
+export function Panel({ kind }: { kind: PanelKind }) {
   const story = useStory();
   const beat = beatOf(story);
   const plan = PLANS[beat.id];
+  if (kind === 'mouse') return <MouseSpeed />;
   if (kind === 'map' && plan) return <section className="panel" role="dialog" aria-label="Town map"><TownPlan plan={plan} /></section>;
   return (
     <section className="panel log" role="dialog" aria-label="Mission log">
       <h2>{beat.title}</h2>
+      {beat.note && <p className="note">{beat.note}</p>}
       <ol>
         {beat.steps.slice(0, story.step + 1).map((s, i) => <li key={s.id} className={i < story.step ? 'done' : 'now'}><i><Icon id={i < story.step ? 'check' : s.icon} /></i>{s.task}</li>)}
       </ol>

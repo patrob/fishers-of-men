@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BEATS, beatIndex, stepCount } from '../../src/data/beats';
-import { afterChapter } from '../../src/game/save';
-import { isEnding, isPast, liveTargets, reduce, startBeat, stepOf, type StoryState } from '../../src/game/machine';
+import { heroOf, nextOf, roadOf } from '../../src/data/roads';
+import { DISCIPLES } from '../../src/data/disciples';
+import { afterChapter, parseSave } from '../../src/game/save';
+import { beatOf, isEnding, isPast, liveTargets, reduce, startBeat, stepOf, type StoryState } from '../../src/game/machine';
 
 const finishStep = (s: StoryState): StoryState => {
   const index = s.step;
@@ -17,21 +19,35 @@ const finishStep = (s: StoryState): StoryState => {
 };
 
 describe('story machine', () => {
-  it('runs from the first beat to the ending', () => {
-    let s = startBeat(0);
+  it.each(DISCIPLES.filter((d) => d.playable).map((d) => [d.name, d] as const))('runs from the first beat to the ending for %s', (_name, who) => {
+    const road = roadOf(who);
+    let s = startBeat(road[0]!);
     const seen: string[] = [];
     while (!isEnding(s)) {
       if (s.phase === 'beatDone') s = reduce(s, { type: 'next' });
+      if (s.phase === 'note') s = reduce(s, { type: 'dismiss' });
       seen.push(`${BEATS[s.beat]!.id}/${stepOf(s)!.id}`);
       s = finishStep(s);
       expect(seen.length).toBeLessThan(40);
     }
-    expect(seen).toEqual(BEATS.flatMap((b) => b.steps.map((x) => `${b.id}/${x.id}`)));
+    expect(seen).toEqual(road.flatMap((i) => BEATS[i]!.steps.map((x) => `${BEATS[i]!.id}/${x.id}`)));
   });
 
   it('stays at the ending when asked for a next beat', () => {
-    const s: StoryState = { ...startBeat(BEATS.length - 1), phase: 'beatDone' };
-    expect(reduce(s, { type: 'next' })).toBe(s);
+    for (const id of ['prison', 'ephesus'] as const) {
+      const s: StoryState = { ...startBeat(beatIndex(id)), phase: 'beatDone' };
+      expect(isEnding(s)).toBe(true);
+      expect(reduce(s, { type: 'next' })).toBe(s);
+    }
+  });
+
+  it('opens a chapter that is not from the Bible with a note, and plays only after it is read', () => {
+    const s = startBeat(beatIndex('ephesus'));
+    expect(s.phase).toBe('note');
+    expect(beatOf(s).note).toMatch(/not in the Bible/);
+    expect(liveTargets(s)).toEqual([]);
+    expect(reduce(s, { type: 'act', target: 0 })).toBe(s);
+    expect(reduce(s, { type: 'dismiss' })).toMatchObject({ phase: 'play', step: 0 });
   });
 
   it('opens only the next fishing spot at night', () => {
@@ -82,20 +98,44 @@ describe('story machine', () => {
 
 describe('progress', () => {
   it('unlocks the next chapter and resumes there', () => {
-    expect(afterChapter({ furthest: 0, resume: 0 }, 0)).toEqual({ furthest: 1, resume: 1 });
+    expect(afterChapter({ furthest: 0, resume: 0 }, 0, 6)).toEqual({ furthest: 1, resume: 1 });
   });
   it('keeps later chapters unlocked when an early one is replayed', () => {
-    expect(afterChapter({ furthest: 4, resume: 4 }, 0)).toEqual({ furthest: 4, resume: 1 });
+    expect(afterChapter({ furthest: 4, resume: 4 }, 0, 6)).toEqual({ furthest: 4, resume: 1 });
   });
   it('starts over after the ending', () => {
-    const last = BEATS.length - 1;
-    expect(afterChapter({ furthest: last, resume: last }, last)).toEqual({ furthest: last, resume: 0 });
+    expect(afterChapter({ furthest: 4, resume: 4 }, 4, 5)).toEqual({ furthest: 4, resume: 0 });
+  });
+  it('keeps a save from the first version, as Peter\'s', () => {
+    expect(parseSave('{"furthest":3,"resume":2}')).toEqual({ who: 'peter', roads: { peter: { furthest: 3, resume: 2 }, john: { furthest: 0, resume: 0 } } });
+  });
+  it('keeps each disciple\'s place apart', () => {
+    const saved = { who: 'john', roads: { peter: { furthest: 5, resume: 0 }, john: { furthest: 2, resume: 2 } } };
+    expect(parseSave(JSON.stringify(saved))).toEqual(saved);
+  });
+  it('repairs a save that makes no sense', () => {
+    for (const text of [null, 'null', '[]', '7', '{"who":"andrew","roads":{"peter":{"furthest":99,"resume":-4},"john":"x"}}']) {
+      const { who, roads } = parseSave(text);
+      expect(who).toBe('peter');
+      expect(roads['peter']!.resume).toBe(0);
+      expect(roads['peter']!.furthest).toBeLessThan(6);
+      expect(roads['john']).toEqual({ furthest: 0, resume: 0 });
+    }
   });
 });
 
 describe('beat data', () => {
   it('keeps the beats in story order', () => {
-    expect(BEATS.map((b) => b.id)).toEqual(['night', 'catch', 'loaves', 'pentecost', 'church', 'prison']);
+    const [peter, john] = ['peter', 'john'].map((id) => roadOf(DISCIPLES.find((d) => d.id === id)!).map((i) => BEATS[i]!.id));
+    expect(peter).toEqual(['night', 'catch', 'loaves', 'pentecost', 'church', 'prison']);
+    expect(john).toEqual(['nets', 'mountain', 'tomb', 'gate', 'ephesus']);
+  });
+
+  it('gives every chapter to exactly one playable disciple', () => {
+    for (const [i, b] of BEATS.entries()) {
+      expect(DISCIPLES.filter((d) => d.beats.includes(b.id)).map((d) => d.playable), b.id).toEqual([true]);
+      expect([undefined, heroOf(i)]).toContain(nextOf(i) === undefined ? undefined : heroOf(nextOf(i)!));
+    }
   });
 
   it('fills twelve baskets', () => {

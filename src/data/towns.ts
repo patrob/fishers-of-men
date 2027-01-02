@@ -87,8 +87,33 @@ export const CAESAREA: Town = {
   walks: [[[-9.4, 12], [-9.6, -8]], [[10, -8], [9.8, 14]], [[-8, 20.9], [20, 21.1]], [[-6, -18.4], [12, -19.6]], [[1.6, 18], [-1.4, -3]]],
 };
 
+/** The way to the tomb: a narrow street with roofs to run along on the west side, the city wall, and a garden beyond the gate. */
+export const TOMB_ROAD: Town = {
+  houses: [
+    // The racing roofs: nearly level, with nothing built on top.
+    ...fill([{ xs: [-7.6], zs: [30, 22.6, 15.2, 7.8, 0.4, -7, -14.4], facing: 'e' }], 41, 3.1, 4).map(({ upper: _room, dome: _dome, ...h }) => ({ ...h, bare: true })),
+    ...fill([{ xs: [7.6], zs: [30, 22.6, 15.2, 7.8, 0.4, -7, -14.4], facing: 'w' }], 43, 3.2, 4.6),
+    ...fill([{ xs: [-15, -22.4, 15, 22.4], zs: [30, 22.6, 15.2, 7.8, 0.4, -7, -14.4] }], 47, 3.4, 5.6),
+    ...fill([{ xs: [-18.5, -11.1, -3.7, 3.7, 11.1, 18.5], zs: [45] }], 53, 3.6, 5.4),
+  ],
+  tower: { x: 5.2, z: -22, w: 4, h: 8.5 },
+  walks: [],
+};
+/** The city wall, with an open gate in it. [x, z, width, depth] */
+export const TOMB_WALL = [[-15.1, -22, 25.4, 1.8], [17.1, -22, 19.8, 1.8]] as const;
+
+/** Ephesus: a colonnaded avenue between the theatre and the harbour. */
+export const EPHESUS: Town = {
+  houses: [
+    ...fill([{ xs: [-14.2, -21.6], zs: [-12.6, -5.2, 2.2, 9.6, 17], facing: 'e' }, { xs: [14.2, 21.6], zs: [-12.6, -5.2, 2.2, 9.6, 17], facing: 'w' }], 61, 3.2, 4.8),
+    ...fill([{ xs: [-25.9, -18.5, -11.1, -3.7, 3.7, 11.1, 18.5, 25.9], zs: [-26], facing: 's' }, { xs: [-22.2, -14.8, 14.8, 22.2], zs: [27], facing: 'n' }], 67, 3.6, 5.6),
+  ],
+  tower: { x: 6.2, z: 19.2, w: 3.6, h: 10 },
+  walks: [[[-9.4, 16], [-9.2, -9]], [[9.2, -9], [9.4, 15]], [[-2, 19], [1.6, -7]], [[-9, 21.6], [3, 22]]],
+};
+
 /** Where patrols walk. A guard pauses at each end and looks about. */
-export const PATROLS: Record<'pentecost' | 'prison', readonly Patrol[]> = {
+export const PATROLS: Record<'pentecost' | 'prison' | 'ephesus', readonly Patrol[]> = {
   pentecost: [
     { path: [[17, 13.5], [17, -16]], kind: 'temple' },
     { path: [[34.2, 14], [34.2, -25]], kind: 'roman' },
@@ -102,6 +127,11 @@ export const PATROLS: Record<'pentecost' | 'prison', readonly Patrol[]> = {
     { path: [[-17, 14], [-17, -16]], kind: 'temple' },
     { path: [[-9, 14.6], [13, 14.6]], kind: 'temple' },
   ],
+  ephesus: [
+    { path: [[-9.2, 3], [-9.2, -3], [-9.2, 15]], kind: 'roman' },
+    { path: [[9.2, 3], [9.2, -3], [9.2, 15]], kind: 'roman' },
+    { path: [[1, -1], [1, 14]], kind: 'roman' },
+  ],
 };
 
 /** The top of whatever stands at a point: roof, rooftop room, tower or street. */
@@ -114,4 +144,18 @@ export function heightAt(town: Town, x: number, z: number): number {
     if (inside(h)) return h.h;
   }
   return 0;
+}
+
+/** The high mountain, as flat shelves with cliffs between them: each is [z of its front edge, height]. Shelves reach back to `back`. */
+export const MOUNTAIN = { half: 17, back: -38, shelves: [[11, 2.8], [-1, 5.8], [-13, 9]] } as const;
+/** A trail up the east side, one slope to each shelf. */
+export const TRAIL = { x: 13, w: 3.2, run: 8.5 } as const;
+export function mountainHeight(x: number, z: number): number {
+  let y = 0;
+  for (const [front, h] of MOUNTAIN.shelves) {
+    if (z <= front) y = h;
+    else if (Math.abs(x - TRAIL.x) < TRAIL.w / 2 && z < front + TRAIL.run) return y + (h - y) * (1 - (z - front) / TRAIL.run);
+    else break;
+  }
+  return y;
 }

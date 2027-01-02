@@ -19,15 +19,17 @@ export const dove = { x: 0, y: 0, z: 0, heading: 0, flying: false };
 
 /**
  * Third person. The player turns it; it stays out of walls, and it drifts round behind a turning runner.
- * While a verse is open it frames `focus` (the speaker) past the player's shoulder. A vantage point sends it round with the dove.
+ * While a verse is open it frames `focus` (the speaker) past the player's shoulder, or from `stand` in a room too small for that. A vantage point sends it round with the dove.
  */
-export function CameraRig({ boat = false, focus, yaw = 0 }: { boat?: boolean; focus?: readonly [number, number, number] | undefined; yaw?: number }) {
+export function CameraRig({ boat = false, focus, stand, yaw = 0 }: { boat?: boolean; focus?: readonly [number, number, number] | undefined; stand?: readonly [number, number, number]; yaw?: number }) {
   const { camera, size, gl } = useThree();
   const { world, rapier } = useRapier();
   const feeler = useMemo(() => new Feeler(world, rapier), [world, rapier]);
   const back = useRef<number>(TUNING.camera.walk);
   const blend = useRef(0);
   const at = useRef<Vector3 | null>(null);
+  /** What the camera frames, kept while it eases back to the player. */
+  const shot = useRef<{ focus: typeof focus; stand: typeof stand }>({ focus: undefined, stand: undefined });
   const resting = boat ? TUNING.camera.boat : TUNING.camera.walk;
 
   useEffect(() => listenToLook(gl.domElement), [gl]);
@@ -64,7 +66,13 @@ export function CameraRig({ boat = false, focus, yaw = 0 }: { boat?: boolean; fo
     const sweep = step?.sweep === true && story.acting !== null;
     dove.flying = sweep;
     const verse = story.phase === 'verse' || (story.phase === 'beatDone' && focus !== undefined) || (step?.kind === 'wait' && focus !== undefined);
-    const wanted = sweep || (verse && focus !== undefined) ? 1 : 0;
+    const wanted = !sweep && verse && focus !== undefined ? 1 : 0;
+    // The dove brings the camera back by itself, so nothing framed earlier may pull at it. And out of a small room there is no way but a cut.
+    if (sweep || (!wanted && shot.current.stand)) {
+      shot.current = { focus: undefined, stand: undefined };
+      blend.current = 0;
+    }
+    if (wanted) shot.current = { focus, stand };
     blend.current += (wanted - blend.current) * (1 - Math.exp(-2.6 * dt));
     if (sweep) {
       const a = view.yaw + smooth(clock.action) * Math.PI * 2;
@@ -77,15 +85,18 @@ export function CameraRig({ boat = false, focus, yaw = 0 }: { boat?: boolean; fo
       const k = Math.min(1, clock.action * 7, (1 - clock.action) * 7);
       eye.lerp(from, smooth(k));
       gaze.lerp(to, smooth(k));
-    } else if (focus && blend.current > 0.002) {
-      const [fx, fy, fz] = focus;
+    } else if (shot.current.focus && blend.current > 0.002) {
+      const [fx, fy, fz] = shot.current.focus;
       const d = Math.hypot(player.x - fx, player.z - fz) || 1;
       const [ux, uz] = [(player.x - fx) / d, (player.z - fz) / d];
       const r = boat ? d + 3.4 : Math.min(Math.max(d + 1.9, 3.8), feeler.reach(fx, fy + 1.5, fz, ux, 0, uz, d + 4) - 0.3);
       from.set(fx + ux * r + uz * 1.5, Math.max(fy, player.y) + (boat ? 2.5 : 1.9), fz + uz * r - ux * 1.5);
       // A card covers the lower part of the screen, so look a little low to lift the people above it.
       to.set(fx + ux * d * 0.3, fy + (story.phase === 'verse' ? 0.72 : 1.3), fz + uz * d * 0.3);
-      if (!boat) {
+      if (shot.current.stand) {
+        from.set(...shot.current.stand);
+        to.set(fx, fy + 0.6, fz);
+      } else if (!boat) {
         // Stay on this side of any pillar or wall between the camera and the people.
         const [cx, cy, cz] = [from.x - to.x, from.y - to.y - 0.7, from.z - to.z];
         const l = Math.hypot(cx, cy, cz);

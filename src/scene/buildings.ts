@@ -103,6 +103,16 @@ export function addColumn(s: Shape, x: number, z: number, h: number, color = '#f
   return s.cyl(0.46, 0.3, 0.3, color, 'ashlar', { at: [x, y + h - 0.39, z] }, 20).box([0.98, 0.24, 0.98], color, 'ashlar', { at: [x, y + h - 0.12, z] });
 }
 
+/** A solid slope: `rise` high at its back (-z) end, nothing at its front. */
+export function wedge(w: number, rise: number, run: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(w, rise, run).translate(0, rise / 2, 0);
+  const p = g.attributes['position']!;
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setY(i, 0);
+  const flat = g.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+
 export interface Room { x: number; z: number; w: number; d: number; h: number }
 /** A big room, open to the south between pillars, under beams and strips of cloth that let the sun in. */
 export function addHall(s: Shape, { x, z, w, d, h }: Room, wall: string, cloth: string): Shape {

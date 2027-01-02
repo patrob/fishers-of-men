@@ -1,6 +1,6 @@
 # Fishers of Men
 
-A third-person 3D browser game: play as one of the disciples, before and after Pentecost. So far it is Peter, in six beats, with climbing, rooftops, crowds and patrols, and no combat.
+A third-person 3D browser game: play as one of the disciples, before and after Pentecost. So far it is Peter in six beats and John in five, with climbing, rooftops, crowds and patrols, and no combat.
 
 - Design: `design/game-brief.md`. Credits and licences: `CREDITS.md`.
 - Stack: Vite, React 19, React Three Fiber, Drei, Rapier, Ecctrl, three.quarks, Tone.js, TypeScript, Playwright.
@@ -15,7 +15,7 @@ A third-person 3D browser game: play as one of the disciples, before and after P
 
 ## Where things are
 
-- `src/data/`: beats, towns and patrols, disciples, scripture, tuning. Most changes start here.
+- `src/data/`: beats, roads (whose beat is whose), towns and patrols, disciples, scripture, music, tuning. Most changes start here.
 - `src/game/`: story machine and stealth rules (pure), store, settings, input, save, debug hook
 - `src/scene/`: shared 3D parts. `src/scene/people/`: everyone is one instanced, GPU-posed cast. `src/beats/`: one scene per place.
 - `scripts/blender/`: builds the people and their movement with Blender and MPFB

@@ -32,6 +32,9 @@ export const MOODS = {
   wind: { picture: 'golden', sun: [0.35, 0.72, '#ffd592', 4.3], fill: 0.8, glow: 1.15, haze: '#ecca94', density: 0.014 },
   golden: { picture: 'golden', sun: [2.75, 0.4, '#ffc27e', 4], fill: 0.75, glow: 1.1, haze: '#e6c195', density: 0.011 },
   evening: { picture: 'evening', sun: [2.9, 0.24, '#ff9f63', 3.1], fill: 0.85, glow: 1, haze: '#c98f74', density: 0.011 },
+  /** The mountain when Jesus shone, and then the cloud that came over it. */
+  glory: { picture: 'day', sun: [0.9, 0.95, '#fff6e2', 4.4], fill: 1.05, glow: 1.25, haze: '#fff3d8', density: 0.011 },
+  cloud: { picture: 'day', sun: [0.9, 0.95, '#ffffff', 1.9], fill: 1.25, glow: 1.3, haze: '#f4f3ee', density: 0.075 },
 } as const satisfies Record<string, MoodPreset>;
 export type MoodName = keyof typeof MOODS;
 

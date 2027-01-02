@@ -2,12 +2,13 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Group } from 'three';
 import type { Look } from '../../data/disciples';
-import { actors, makeActor, play, type Actor } from './actors';
+import { actors, dress, makeActor, play, type Actor } from './actors';
 import type { ClipName } from './motion';
 
 /** Puts an actor on stage while the component is mounted. */
 export function useActor(look: Look, at: Partial<Actor> = {}): Actor {
-  const actor = useMemo(() => makeActor(look, at), [look]); // eslint-disable-line react-hooks/exhaustive-deps -- `at` only sets the starting place
+  const actor = useMemo(() => makeActor(look, at), []); // eslint-disable-line react-hooks/exhaustive-deps -- made once: `at` only sets the starting place, and new clothes must not send anyone back to it
+  useEffect(() => dress(actor, look), [actor, look]);
   useEffect(() => {
     actors.add(actor);
     return () => void actors.delete(actor);
