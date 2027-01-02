@@ -60,23 +60,26 @@ test('a long stall cannot push Peter out of the world', async ({ page }) => {
   await expect.poll(async () => (await state(page)).x, { timeout: 8_000 }).toBeGreaterThan(-14);
 });
 
-test('Peter cannot walk through Jesus', async ({ page }) => {
+// `busy` is how long every frame is held up, in milliseconds: a slow computer takes big steps.
+for (const [where, busy] of [['', 0], [' on a slow computer', 100]] as const) test(`Peter cannot walk through Jesus${where}`, async ({ page }) => {
   await open(page);
   await page.evaluate(() => window.__fom!.goTo('loaves'));
   await expect.poll(async () => (await state(page)).ready).toBe(true);
   await page.keyboard.down('ArrowUp');
   // Watch every frame: passing through takes only a moment.
-  const closest = await page.evaluate(() => new Promise<number>((resolve) => {
+  const closest = await page.evaluate((hold) => new Promise<number>((resolve) => {
     let nearest = Infinity;
-    const until = performance.now() + 5000;
+    const until = performance.now() + (hold ? 9000 : 5000);
     const look = () => {
       const { x, z } = window.__fom!.state();
       nearest = Math.min(nearest, Math.hypot(x, z + 3.8));
+      const free = performance.now() + hold;
+      while (performance.now() < free);
       if (performance.now() < until) requestAnimationFrame(look);
       else resolve(nearest);
     };
     look();
-  }));
+  }), busy);
   expect(closest).toBeLessThan(1.5);
   expect(closest).toBeGreaterThan(0.55);
 });

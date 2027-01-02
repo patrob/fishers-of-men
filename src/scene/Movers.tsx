@@ -193,6 +193,7 @@ export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carr
       }
     }
     // People who walk about have no body in the physics: one that moves can throw the player across the map. Keep the two apart here, before it is drawn.
+    // People who stand still do have one, but a long step can press the player into it.
     for (const who of solid) {
       const apart = Math.hypot(x - who.x, z - who.z);
       const least = CAPSULE.radius + GIRTH;
@@ -265,8 +266,18 @@ export function Ground({ geometry }: { geometry: BufferGeometry }) {
   return <RigidBody type="fixed" colliders={false}><TrimeshCollider args={args} collisionGroups={GROUP.solid} /></RigidBody>;
 }
 
+type Place = readonly [x: number, z: number, y?: number];
+/** Somebody who stands still. The physics slides the player round them, and the Walker keeps the two apart when one long step would not. */
+function Standing({ at: [x, z, y = 0] }: { at: Place }) {
+  useEffect(() => {
+    const who = { x, y, z };
+    solid.add(who);
+    return () => void solid.delete(who);
+  }, [x, y, z]);
+  return <CylinderCollider args={[1, GIRTH]} position={[x, y + 1, z]} collisionGroups={GROUP.people} />;
+}
 /** Makes people solid, so nobody walks through them. They cannot be climbed. */
-export const Solid = ({ at }: { at: ReadonlyArray<readonly [x: number, z: number, y?: number]> }) => at.map(([x, z, y = 0]) => <CylinderCollider key={`${x},${z}`} args={[1, GIRTH]} position={[x, y + 1, z]} collisionGroups={GROUP.people} />);
+export const Solid = ({ at }: { at: readonly Place[] }) => at.map((place) => <Standing key={`${place[0]},${place[1]}`} at={place} />);
 
 /** The player in a boat: simple steering with a little glide. `load` (0..1) makes it ride lower. */
 export function Boat({ beat, gesture, mate, load = 0, children }: { beat: BeatDef; gesture?: ClipName | undefined; mate: Look; load?: number; children?: ReactNode }) {
