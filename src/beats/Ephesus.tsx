@@ -33,6 +33,9 @@ const HOSTS: readonly Member[] = ([[-1.2, -16.9, 0.5, 4], [0.1, -17.1, 0, 3], [1
 const PILLARS = [-5.8, 5.8].flatMap((x) => [-5.5, -1.5, 2.5, 6.5, 10.5].map((z) => [x, z] as const));
 const PASSERS: readonly Member[] = ([[-10.2, 13, 1.4, 1], [-10.3, 12.1, 1.9, 3], [10.3, 1.2, -1.4, 0], [10.2, 0.1, -1.8, 4], [-3.9, 18.4, 2.5, 2], [-4.6, 17.5, 1, 6], [2.6, -4, 0.4, 5]] as const).map(([x, z, heading, look]) => ({ x, z, heading, look, pose: 'stand' }));
 
+/** One list for good: a fresh one on every render would send the walkers back to where they began. */
+const WALKERS: readonly Look[] = [...NATIONS, ...TOWNSFOLK];
+
 /** A letter, half unrolled. */
 function Scroll() {
   const built = useDisposable(() => new Shape().cyl(0.03, 0.03, 0.34, '#b08c68', 'wood', { at: [0, 0.16, 0], rot: [0, 0, Math.PI / 2] }, 8).cyl(0.03, 0.03, 0.34, '#b08c68', 'wood', { at: [0, -0.16, 0], rot: [0, 0, Math.PI / 2] }, 8).box([0.27, 0.32, 0.008], '#f6e8c6', 'linen').build(), []);
@@ -89,7 +92,7 @@ export default function Ephesus({ beat }: { beat: BeatDef }) {
       <mesh geometry={hills} material={surface('grass')} receiveShadow />
       <Solids built={city} />
       <TownModel town={EPHESUS} seed={21} />
-      {!all && <Strollers paths={EPHESUS.walks} each={4} looks={[...NATIONS, ...TOWNSFOLK]} seed={14} />}
+      {!all && <Strollers paths={EPHESUS.walks} each={4} looks={WALKERS} seed={14} />}
       <Arena bounds={beat.bounds}>
         <HallWalls {...ROOM} />
         <Block at={[TABLE[0], 0, TABLE[1]]} size={[2.7, 0.45, 1.4]} />

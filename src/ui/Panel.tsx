@@ -15,7 +15,7 @@ const PLANS: Partial<Record<BeatId, Plan>> = {
 };
 const INK = { stroke: '#6b4526', strokeWidth: '.35' } as const;
 PLANS.tomb = {
-  town: TOMB_ROAD, name: 'The way to the tomb', box: [-62, -58, 124, 100], places: [['City gate', 0, -25.5], ['Garden', -12, -40], ['Tomb', 2, -56]],
+  town: TOMB_ROAD, name: 'The way to the tomb', box: [-90, -58, 180, 100], places: [['City gate', 0, -25.5], ['Garden', -12, -40], ['Tomb', 11.5, -50.6]],
   extra: <><rect x="-90" y="-90" width="180" height="67" fill="#c5cf97" />{TOMB_WALL.map(([x, z, w, d]) => <rect key={x} x={x - w / 2} y={z - d / 2} width={w} height={d} fill="#cdb98d" {...INK} />)}<rect x="-3" y="-54.500" width="10" height="5.500" fill="#b9a98a" {...INK} /></>,
 };
 PLANS.ephesus = {

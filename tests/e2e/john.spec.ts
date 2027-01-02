@@ -119,3 +119,75 @@ test('the mouse speed changes how far the camera turns, and is remembered', asyn
   await button.click();
   await expect(slider).toHaveValue('3');
 });
+
+test('the healed man walks in through the gate instead of appearing behind it', async ({ page }) => {
+  const seen = await open(page, '&quality=low');
+  await page.evaluate(() => window.__fom!.goTo('gate'));
+  await expect.poll(async () => (await state(page)).ready, { timeout: 15_000 }).toBe(true);
+  await page.evaluate(() => window.__fom!.skipTo('rise'));
+  await expect.poll(async () => (await state(page)).phase, { timeout: 15_000 }).toBe('verse');
+  await page.waitForTimeout(1200);
+  // The player has not moved from the street, so the man's distance says where he is: 30 m at his place, 38 m in the court.
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(250);
+  expect(await state(page)).toMatchObject({ step: 'enter', phase: 'play' });
+  const distance = () => page.evaluate(() => window.__fom!.distanceTo('healed'));
+  expect(await distance()).toBeLessThan(33);
+  await expect.poll(distance, { timeout: 10_000 }).toBeGreaterThan(37);
+  expect(seen.errors).toEqual([]);
+});
+
+test('John waits outside the tomb until Peter has gone in', async ({ page }) => {
+  const seen = await open(page, '&quality=low');
+  await page.evaluate(() => window.__fom!.goTo('tomb'));
+  await expect.poll(async () => (await state(page)).ready, { timeout: 15_000 }).toBe(true);
+  await page.evaluate(() => { window.__fom!.skipTo('look'); window.__fom!.autopilot(true); });
+  await expect.poll(async () => (await state(page)).near, { timeout: 60_000, intervals: [40] }).toBe(0);
+  await page.evaluate(() => window.__fom!.autopilot(false));
+  // Line up with the door, then walk straight at it.
+  const go = async (x: number, z: number) => {
+    await page.evaluate(([gx, gz]) => {
+      const s = window.__fom!.state();
+      window.__fom!.look(Math.atan2(s.x - gx!, s.z - gz!));
+    }, [x, z]);
+  };
+  await go(2, -48.6);
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await state(page)).x, { timeout: 10_000, intervals: [20] }).toBeLessThan(2.2);
+  await go(2, -52);
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('KeyW');
+  const { z, step } = await state(page);
+  expect(step).toBe('look');
+  expect(z).toBeLessThan(-48.5);
+  expect(z).toBeGreaterThan(-50);
+  expect(seen.errors).toEqual([]);
+});
+
+test('the map of the way to the tomb shows both ends of it', async ({ page }) => {
+  await open(page, '&quality=low');
+  await page.evaluate(() => window.__fom!.goTo('tomb'));
+  await expect.poll(async () => (await state(page)).ready, { timeout: 15_000 }).toBe(true);
+  for (const size of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
+    await page.setViewportSize(size);
+    await page.keyboard.press('KeyM');
+    const sheet = page.getByRole('dialog', { name: 'Town map' });
+    const frame = (await sheet.boundingBox())!;
+    const label = (await sheet.getByText('Tomb', { exact: true }).boundingBox())!;
+    const me = (await sheet.locator('circle[fill="#14264d"]').boundingBox())!;
+    expect(label.y).toBeGreaterThan(frame.y);
+    expect(me.y + me.height).toBeLessThan(frame.y + frame.height);
+    await page.keyboard.press('KeyM');
+    await expect(sheet).toBeHidden();
+  }
+});
+
+test('Space closes the mouse speed panel after the slider was used', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Mouse speed' }).click();
+  const slider = page.getByRole('slider', { name: 'Mouse speed' });
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('1.25');
+  await page.keyboard.press('Space');
+  await expect(slider).toBeHidden();
+});

@@ -16,7 +16,6 @@ import { Arena, Block, Solid, Walker } from '../scene/Movers';
 import { Effect, ParticleField } from '../scene/Particles';
 import { Crowd, type Member } from '../scene/people/Crowd';
 import { Mate } from '../scene/people/Mate';
-import { Person } from '../scene/people/Person';
 import type { ClipName } from '../scene/people/motion';
 import { Plants, Props } from '../scene/Props';
 import { Shape, seeded, useDisposable } from '../scene/shape';
@@ -24,6 +23,8 @@ import { Solids, surface } from '../scene/surfaces';
 import { Strollers } from '../scene/Town';
 
 const MAN = [1.9, -7.2] as const;
+/** Where he looks from his place: toward the steps and whoever comes up them. */
+const ASIDE: Vec2 = [MAN[0] - 0.64, MAN[1] + 0.76];
 /** The gate stands at z = -9. The court starts at z = -4, up seven steps. */
 const GATE = { z: -9, w: 5.2, h: 6.6 };
 const STAIRS = Array.from({ length: 7 }, (_, i) => ({ y: COURT - (i * COURT) / 7, z: -4 + i * 0.36 }));
@@ -129,14 +130,16 @@ export default function Gate({ beat }: { beat: BeatDef }) {
         ))}
         <Block at={[0, COURT + GATE.h, GATE.z]} size={[GATE.w, 9, 1.6]} />
         {PILLARS.map(([x, z]) => <Block key={`${x},${z}`} at={[x, 0, z]} size={[0.72, 16, 0.72]} />)}
+        {/* Nobody can reach the houses or get behind the porch, but the camera can. */}
+        {HOUSES.map(({ x, z, w, d, h }) => <Block key={`${x},${z}`} at={[x, 0, z]} size={[w, h, d]} />)}
+        {[-1, 1].map((k) => <Block key={`porch${k}`} at={[k * 19.3, 0, -18.5]} size={[0.6, 16, 18]} />)}
         {!risen && <Solid at={[[...MAN, COURT]]} />}
       </Arena>
       <Walker beat={beat} gesture={story.acting !== null ? (step === 'tell' ? 'talk' : 'bless') : step === 'rise' ? 'bless' : isPast(story, 'tell') ? 'praise' : undefined} />
 
-      <Mate look={DISCIPLES[0]!.look} at={peterWay[0]!} route={peterWay} upTo={going ? 5 : met ? 3 : 0} pace={4} height={height} face={met && !risen ? [...MAN] : undefined} rest={step === 'stand' || step === 'rise' || verse === 'getUp' || verse === 'lookAtUs' ? 'reach' : 'idle'} />
-      {going
-        ? <Mate name="healed" look={HEALED_MAN} at={[...MAN, COURT]} route={healedWay} pace={3.4} height={height} rest="praise" leaping />
-        : <Person look={HEALED_MAN} position={[MAN[0], COURT, MAN[1]]} rotationY={-0.7} clip={clip} />}
+      <Mate look={DISCIPLES[0]!.look} at={peterWay[0]!} route={peterWay} upTo={going ? 5 : met && verse !== 'ninthHour' ? 3 : 0} pace={4} height={height} face={met && !risen ? [...MAN] : undefined} rest={step === 'stand' || step === 'rise' || verse === 'getUp' || verse === 'lookAtUs' ? 'reach' : 'idle'} />
+      {/* One and the same person from sitting to leaping: somebody mounted with a way to go is put at the end of it. */}
+      <Mate name="healed" look={HEALED_MAN} at={[...MAN, COURT]} route={healedWay} upTo={going ? 2 : 0} pace={3.4} height={height} face={going ? undefined : ASIDE} rest={going ? 'praise' : clip} leaping={going} />
       <Crowd looks={TOWNSFOLK} members={plaza} />
       <Crowd looks={TOWNSFOLK} members={groups} glad={(g) => told.includes(g)} />
       <Strollers paths={WALKS} each={4} seed={6} />

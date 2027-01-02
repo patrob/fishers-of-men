@@ -3,11 +3,12 @@ import { CuboidCollider, CylinderCollider, RigidBody, TrimeshCollider, useRapier
 import { Ecctrl, type EcctrlHandle } from 'ecctrl';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BufferGeometry, Group } from 'three';
-import type { BeatDef } from '../data/beats';
+import { beatIndex, type BeatDef } from '../data/beats';
 import type { Look } from '../data/disciples';
 import { TUNING } from '../data/tuning';
 import { autopilot, checkpoint, player, readStick, takeJump, view } from '../game/runtime';
-import { useDisciple, useGame } from '../game/store';
+import { heroOf } from '../data/roads';
+import { useGame } from '../game/store';
 import { BoatModel } from './BoatModel';
 import { Feeler, type Wall } from './climb';
 import { play, type Actor } from './people/actors';
@@ -19,6 +20,8 @@ import { swell } from './Water';
 const CAPSULE = { half: 0.45, radius: 0.3, float: 0.2 };
 const FEET = CAPSULE.half + CAPSULE.radius + CAPSULE.float;
 const still = { x: 0, y: 0, sprint: false };
+/** Whose chapter it is, which behind the menus need not be the disciple who is chosen there. */
+const heroLook = (beat: BeatDef): Look => heroOf(beatIndex(beat.id)).look;
 
 function stick(): { x: number; y: number; sprint: boolean } {
   const { screen, story, panel } = useGame.getState();
@@ -58,8 +61,7 @@ function chooseClip(actor: Actor, gesture: ClipName | undefined, airborne: numbe
 /** The player on foot: an Ecctrl capsule that also climbs walls, pulls itself over ledges and leaps gaps. */
 export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carrying, look: dressed }: { beat: BeatDef; /** Overrides how the disciple looks, for a chapter set years later. */ look?: Look; gesture?: ClipName | undefined; gestureRate?: number; heading?: number; carrying?: ReactNode }) {
   const handle = useRef<EcctrlHandle>(null);
-  const { look } = useDisciple();
-  const actor = useActor(dressed ?? look, { x: beat.start[0], y: beat.start[2] ?? 0, z: beat.start[1], heading, clip: gesture ?? 'idle', time: 0 });
+  const actor = useActor(dressed ?? heroLook(beat), { x: beat.start[0], y: beat.start[2] ?? 0, z: beat.start[1], heading, clip: gesture ?? 'idle', time: 0 });
   const [from] = useState(() => (player.run === useGame.getState().run ? [player.x, player.y, player.z] as const : [beat.start[0], beat.start[2] ?? 0, beat.start[1]] as const));
   const current = useVisit(beat, heading);
   const { world, rapier } = useRapier();
@@ -251,8 +253,7 @@ export const Solid = ({ at }: { at: ReadonlyArray<readonly [x: number, z: number
 export function Boat({ beat, gesture, mate, load = 0, children }: { beat: BeatDef; gesture?: ClipName | undefined; mate: Look; load?: number; children?: ReactNode }) {
   const ref = useRef<Group>(null);
   const v = useRef({ x: 0, z: 0 });
-  const { look } = useDisciple();
-  const actor = useActor(look);
+  const actor = useActor(heroLook(beat));
   const friend = useActor(mate);
   const current = useVisit(beat);
   useEffect(() => {

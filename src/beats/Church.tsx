@@ -35,6 +35,9 @@ const PASSERS: readonly Member[] = ([[-10.4, 5.2, 1.5, 1], [10.5, 3.3, -1.5, 3],
   .map(([x, z, heading, look]) => ({ x, z, heading, look, pose: 'stand' }));
 const PILLARS = [-12.2, 12.3].flatMap((x) => [11.5, 7.5, 3.5, -0.5, -4.5].map((z) => [x, z] as const));
 
+/** One list for good: a fresh one on every render would send the walkers back to where they began. */
+const WALKERS: readonly Look[] = [...TOWNSFOLK, ...NATIONS];
+
 export default function Church({ beat }: { beat: BeatDef }) {
   const story = useStory();
   const step = stepOf(story)?.id;
@@ -73,7 +76,7 @@ export default function Church({ beat }: { beat: BeatDef }) {
       <mesh geometry={ground} material={surface('paving')} receiveShadow />
       <Solids built={city} />
       <TownModel town={CAESAREA} seed={8} />
-      <Strollers paths={CAESAREA.walks} each={4} looks={[...TOWNSFOLK, ...NATIONS]} seed={9} />
+      <Strollers paths={CAESAREA.walks} each={4} looks={WALKERS} seed={9} />
       <Arena bounds={beat.bounds}>
         <HallWalls {...ROOM} />
         <Block at={[TABLE[0], 0, TABLE[1]]} size={[2.9, 0.45, 1.5]} />

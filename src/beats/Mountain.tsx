@@ -90,8 +90,8 @@ export default function Mountain({ beat }: { beat: BeatDef }) {
   const upTo = up ? 6 : WAIT_AT[Math.min(2, story.done.length)]!;
   const playing = story.phase === 'play' ? step : undefined;
   const listening = playing === 'cloud' || verse === 'belovedSon';
-  const visitors = playing === 'shine' || playing === 'cloud' || verse === 'glistening' || verse === 'goodToBeHere';
-  const shining = visitors || listening;
+  /** Moses and Elijah stay until the voice has been heard. Then, "suddenly looking around", the three see only Jesus (Mark 9:8). */
+  const shining = listening || playing === 'shine' || verse === 'glistening' || verse === 'goodToBeHere';
 
   const slopes = useDisposable(() => {
     const s = new Shape();
@@ -157,18 +157,18 @@ export default function Mountain({ beat }: { beat: BeatDef }) {
           const back = MOUNTAIN.shelves[i + 1]?.[0] ?? MOUNTAIN.back;
           return <Block key={front} at={[0, 0, (front + back) / 2]} size={[MOUNTAIN.half * 2, h, front - back]} />;
         })}
-        {up && <Solid at={[[...JESUS, SUMMIT], [-2.9, -18.9, SUMMIT], [3.1, -18.7, SUMMIT]]} />}
+        {up && <Solid at={[[-2.9, -18.9, SUMMIT], [3.1, -18.7, SUMMIT]]} />}
       </Arena>
       <RigidBody type="fixed" colliders={false}>
         {ramps.map(({ points, at: p }) => <ConvexHullCollider key={p[2]} args={[points]} position={[...p]} collisionGroups={GROUP.solid} />)}
       </RigidBody>
       <Walker beat={beat} gesture={listening ? 'kneel' : undefined} />
 
-      <Mate name="jesus" look={shining ? JESUS_SHINING : JESUS_LOOK} at={jesusWay![0]!} route={jesusWay!} upTo={upTo} pace={2.9} height={mountainHeight} rest={shining || verse === 'jesusOnly' ? 'bless' : 'idle'} face={up ? [0, -10] : undefined} />
+      <Mate name="jesus" solid look={shining ? JESUS_SHINING : JESUS_LOOK} at={jesusWay![0]!} route={jesusWay!} upTo={upTo} pace={2.9} height={mountainHeight} rest={shining || verse === 'jesusOnly' ? 'bless' : 'idle'} face={up ? [0, -10] : undefined} />
       <Mate look={DISCIPLES[0]!.look} at={peterWay![0]!} route={peterWay!} upTo={upTo} pace={2.9} height={mountainHeight} rest={listening ? 'kneel' : verse === 'goodToBeHere' ? 'talk' : 'idle'} face={up ? [...JESUS] : undefined} />
       <Mate look={DISCIPLES[2]!.look} at={jamesWay![0]!} route={jamesWay!} upTo={upTo} pace={2.9} height={mountainHeight} rest={listening ? 'kneel' : 'idle'} face={up ? [...JESUS] : undefined} />
-      {visitors && <Person look={MOSES} position={[-2, SUMMIT, -23.7]} rotationY={1.1} clip="talk" />}
-      {visitors && <Person look={ELIJAH} position={[2, SUMMIT, -23.7]} rotationY={-1.1} clip="talk" />}
+      {shining && <Person name="moses" look={MOSES} position={[-2, SUMMIT, -23.7]} rotationY={1.1} clip="talk" />}
+      {shining && <Person look={ELIJAH} position={[2, SUMMIT, -23.7]} rotationY={-1.1} clip="talk" />}
       <Glory shining={shining} coming={playing === 'shine'} />
       {shining && !listening && <Effect kind="embers" position={[JESUS[0], SUMMIT + 1.6, JESUS[1]]} />}
       {listening && <Effect kind="mist" position={[0, SUMMIT + 3, -22]} />}

@@ -9,6 +9,18 @@ export type ClipName =
 export interface Clip { start: number; rows: number; loop: boolean; seconds: number }
 export interface Motion { bones: string[]; frames: number; clips: Record<ClipName, Clip>; data: Int16Array }
 
+/** Frames of the kneeling clip before its people stand up. */
+const KNEELING = 81;
+type Listed = Readonly<Record<string, readonly [start: number, rows: number, loop: number, seconds: number]>>;
+
+export function clipsOf(listed: Listed): Record<ClipName, Clip> {
+  const clips = Object.fromEntries(Object.entries(listed).map(([k, [start, rows, loop, seconds]]) => [k, { start, rows, loop: loop === 1, seconds }])) as Record<ClipName, Clip>;
+  // The library's clip kneels down, works a while and gets up again. Stop while they are still on their knees.
+  const { rows, seconds } = clips.kneel;
+  Object.assign(clips.kneel, { rows: KNEELING, seconds: (seconds * (KNEELING - 1)) / (rows - 1) });
+  return clips;
+}
+
 export async function loadMotion(base: string): Promise<Motion> {
   const [meta, bin] = await Promise.all(['motion.json', 'motion.bin'].map(async (file) => {
     const r = await fetch(`${base}people/${file}`);
@@ -16,8 +28,7 @@ export async function loadMotion(base: string): Promise<Motion> {
     return r;
   }));
   const json = await meta!.json() as { bones: string[]; frames: number; clips: Record<string, [number, number, number, number]> };
-  const clips = Object.fromEntries(Object.entries(json.clips).map(([k, [start, rows, loop, seconds]]) => [k, { start, rows, loop: loop === 1, seconds }])) as Record<ClipName, Clip>;
-  return { bones: json.bones, frames: json.frames, clips, data: new Int16Array(await bin!.arrayBuffer()) };
+  return { bones: json.bones, frames: json.frames, clips: clipsOf(json.clips), data: new Int16Array(await bin!.arrayBuffer()) };
 }
 
 const PARENT: Record<string, string> = {

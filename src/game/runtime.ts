@@ -43,8 +43,8 @@ export interface KeyActions { action: () => void; map: () => void; log: () => vo
 
 export function listenToKeys({ action, map, log }: KeyActions): () => void {
   const down = (e: KeyboardEvent) => {
-    // Arrow keys on a slider move the slider.
-    if (e.target instanceof HTMLInputElement) return;
+    // Arrow keys on a slider move the slider. Every other key keeps its meaning.
+    if (e.target instanceof HTMLInputElement && e.code.startsWith('Arrow')) return;
     if (e.code in AXIS || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
       held.add(e.code);
       if (e.code in AXIS) e.preventDefault();

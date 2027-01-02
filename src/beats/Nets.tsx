@@ -111,7 +111,8 @@ export default function Nets({ beat }: { beat: BeatDef }) {
       <Arena bounds={beat.bounds}>
         {/* Nobody can reach the houses, but the camera can. */}
         {VILLAGE.map(({ x, z, w, d, h }) => <Block key={x} at={[x, 0, z]} size={[w, h + 1.5, d]} />)}
-        <Solid at={[...family, [3.5, -21.9, BEACH]]} />
+        {/* James gets up and follows, and leaves no wall of air behind. */}
+        <Solid at={leading ? family : [...family, [3.5, -21.9, BEACH]]} />
       </Arena>
       <RigidBody type="fixed" colliders={false}>
         {mend.targets.map(([x, z]) => <CuboidCollider key={x} args={[1.6, 1, 0.1]} position={[x, BEACH + 1, z + 0.95]} collisionGroups={GROUP.people} />)}
@@ -126,7 +127,7 @@ export default function Nets({ beat }: { beat: BeatDef }) {
       <Person look={TOWNSFOLK[6]!} position={[family[1][0], DECK, family[1][1]]} rotationY={Math.PI - 0.4} clip="pull" />
       <Mate look={JAMES} at={[3.5, -21.9]} route={leading ? 'trail' : [[3.5, -21.9]]} rest={isPast(story, 'mend') ? 'idle' : 'reach'} face={isPast(story, 'mend') ? undefined : [5, -21.9]} height={shoreHeight} />
 
-      <Mate name="jesus" look={JESUS_LOOK} at={WALK[0]!} route={WALK} upTo={leading ? 2 : isPast(story, 'stow') ? 1 : 0} pace={leading ? 2.3 : 1.7} height={shoreHeight} rest={verse === 'calledThem' || verse === 'comeAfterMe' ? 'bless' : step === 'mend' ? 'talk' : 'idle'} face={step === 'mend' && !verse ? [-15.6, -22.4] : undefined} />
+      <Mate name="jesus" solid look={JESUS_LOOK} at={WALK[0]!} route={WALK} upTo={leading ? 2 : isPast(story, 'stow') ? 1 : 0} pace={leading ? 2.3 : 1.7} height={shoreHeight} rest={verse === 'calledThem' || verse === 'comeAfterMe' ? 'bless' : step === 'mend' ? 'talk' : 'idle'} face={step === 'mend' && !verse ? [-15.6, -22.4] : undefined} />
       {/* Simon and Andrew were called first (verses 16-18) and already follow him. */}
       {([[PETER, -1.7, 1.1], [ANDREW, -2.1, -0.5]] as const).map(([look, dx, dz]) => {
         const places = WALK.map(([x, z], i): Spot3 => [x + (i === 2 ? -dx : dx), z + dz]);

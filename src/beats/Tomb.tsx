@@ -1,6 +1,7 @@
 // John 3: the race to the tomb on Easter morning (John 20:2-8). John gets there first; Peter goes in first.
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { CuboidCollider } from '@react-three/rapier';
+import { useMemo, useRef, useState } from 'react';
 import type { PointLight } from 'three';
 import type { BeatDef, Vec2 } from '../data/beats';
 import { DISCIPLES, MARY_MAGDALENE } from '../data/disciples';
@@ -17,6 +18,7 @@ import { Arena, Block, Solid, Walker } from '../scene/Movers';
 import { Effect, ParticleField } from '../scene/Particles';
 import { play } from '../scene/people/actors';
 import { Person, useActor } from '../scene/people/Person';
+import { GROUP } from '../scene/physics';
 import { Plants, Props, type Spot } from '../scene/Props';
 import { Shape, seeded, useDisposable } from '../scene/shape';
 import { Small } from '../scene/Small';
@@ -31,6 +33,15 @@ const GATE = 4.8;
 /** Peter keeps to the street. */
 const STREET: readonly Vec2[] = [[1.6, 37], [1.8, -14], [0.4, -22], [-2.6, -34], [-0.6, -43.2], [1.7, -48.4], [1.5, -50.4], [1.5, -53.2]];
 const REST = STREET.length - 1;
+/** Where he waits for John to look in. */
+const WAIT = 4;
+/** The place on his way level with `z`, and the corner he heads for from there. */
+function streetAt(z: number): { leg: number; x: number; z: number } {
+  const level = Math.min(STREET[0]![1], Math.max(STREET[WAIT]![1], z));
+  const leg = Math.max(1, STREET.findIndex(([, next]) => next <= level));
+  const [[ax, az], [bx, bz]] = [STREET[leg - 1]!, STREET[leg]!];
+  return { leg, x: ax + ((bx - ax) * (level - az)) / (bz - az), z: level };
+}
 /** Low garden walls to hop over: [x, z, width]. */
 const HEDGES = [[-3.5, -28.5, 9], [3.5, -40.2, 8]] as const;
 const CARTS: readonly Spot[] = [[-2.4, 19, 1], [-1.5, 19.2, 1, 0.5], [3.4, 3, 1, 0.2], [2.6, 2.8, 1, 1], [-3.2, -9, 1, 0.8]];
@@ -41,12 +52,14 @@ function Runner() {
   const step = stepOf(story)?.id;
   const inside = step === 'peter' || isPast(story, 'peter');
   const racing = isPast(story, 'news');
-  const actor = useActor(DISCIPLES[0]!.look, { x: inside ? STREET[REST]![0] : 1.6, z: inside ? STREET[REST]![1] : 37, heading: Math.PI });
-  const me = useRef({ leg: inside ? REST : 1, speed: 0 });
+  // Changing the picture quality builds the scene again: if the race is on, he is still just behind the player.
+  const [from] = useState(() => (inside ? { leg: REST, x: STREET[REST]![0], z: STREET[REST]![1] } : streetAt(racing ? player.z + 2 : Infinity)));
+  const actor = useActor(DISCIPLES[0]!.look, { x: from.x, z: from.z, heading: Math.PI });
+  const me = useRef({ leg: from.leg, speed: 0 });
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, TUNING.maxFrame);
     const s = me.current;
-    const last = inside ? REST : 4;
+    const last = inside ? REST : WAIT;
     const [gx, gz] = STREET[Math.min(s.leg, last)]!;
     const d = Math.hypot(gx - actor.x, gz - actor.z);
     if (d < 0.35 && s.leg < last) s.leg += 1;
@@ -160,6 +173,8 @@ export default function Tomb({ beat }: { beat: BeatDef }) {
         {HEDGES.map(([x, z, w]) => <Block key={z} at={[x, 0, z]} size={[w, 0.82, 0.55]} />)}
         {crates.map(([x, z]) => <Block key={`${x}`} at={[x, 0, z]} size={[0.8, 0.6, 0.8]} />)}
         <Solid at={[[0, 34]]} />
+        {/* "Yet he didn't enter in" (John 20:5): the door lets the player through once Peter has gone in. */}
+        {!isPast(story, 'peter') && <CuboidCollider args={[DOOR.w / 2, DOOR.h / 2, 0.35]} position={[ROOM.x, DOOR.h / 2, FACE_Z]} collisionGroups={GROUP.edge} />}
       </Arena>
       <Walker beat={beat} gesture={story.acting !== null ? (step === 'look' ? 'crouch' : undefined) : believed ? 'kneel' : undefined} />
       <Runner />

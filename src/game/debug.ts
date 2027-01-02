@@ -5,16 +5,19 @@ import { autopilot, player, view } from './runtime';
 import { beatIndex, type BeatId } from '../data/beats';
 import { beatOf, isEnding, startBeat, stepOf } from './machine';
 import { useGame } from './store';
+import { actors, type Actor } from '../scene/people/actors';
 
 export const debug = new URLSearchParams(location.search).has('debug');
 
 /** Every step visited since the last goTo, recorded as it happens. */
 let visited: string[] = [];
 let scene: RootState['scene'] | undefined;
+let camera: RootState['camera'] | undefined;
 
 const frames = { calls: 0, triangles: 0, pixels: '', count: 0, since: performance.now(), slowest: 0, last: performance.now() };
-export function countFrame({ gl, scene: current }: RootState): void {
+export function countFrame({ gl, scene: current, camera: lens }: RootState): void {
   scene = current;
+  camera = lens;
   const now = performance.now();
   frames.slowest = Math.max(frames.slowest, now - frames.last);
   frames.last = now;
@@ -41,6 +44,10 @@ export const fomHook = {
     const at = scene?.getObjectByName(name)?.position;
     return at ? Math.hypot(at.x - player.x, at.y - player.y, at.z - player.z) : Infinity;
   },
+  /** Where the camera is. */
+  eye(): readonly [x: number, y: number, z: number] { return camera ? [camera.position.x, camera.position.y, camera.position.z] : [0, 0, 0]; },
+  /** Everyone on stage. */
+  people: (): readonly Actor[] => [...actors],
   /** Steer toward the nearest goal through the same stick input a player uses. */
   autopilot(on: boolean) { autopilot.on = on; },
   /** Look in a direction: yaw 0 is north. */

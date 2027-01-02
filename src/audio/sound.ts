@@ -8,6 +8,7 @@ import { player } from '../game/runtime';
 import { useSettings } from '../game/settings';
 import { useGame } from '../game/store';
 import { makeBand } from './band';
+import { cueFor } from './cues';
 
 type Tone = typeof ToneModule;
 type Game = ReturnType<typeof useGame.getState>;
@@ -151,11 +152,8 @@ function wire(Tone: Tone): void {
     }
     if (id === 'haul' && now.done.length > old.done.length) band.splash(0.2);
     else if (now.done.length > old.done.length) band.chime(id === 'cast' ? ['D4', 'A3'] : ['A4', 'D5', 'F#5'], id === 'cast' ? 0.28 : 0.1);
-    if (now.step !== old.step || now.beat !== old.beat) {
-      if (id === 'spirit') band.gust();
-      if (id === 'light' || id === 'shine' || id === 'rise') band.glory();
-      if (id === 'cloud') band.rumble();
-    }
+    const cue = cueFor(now, old);
+    if (cue) band[cue]();
     if (now.phase === 'verse' && old.phase !== 'verse') band.chime(['G4', 'D5'], 0.16);
     if (now.phase === 'beatDone' && old.phase !== 'beatDone') band.chime(['D4', 'F#4', 'A4', 'D5', 'F#5'], 0.14);
   };

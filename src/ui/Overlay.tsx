@@ -46,7 +46,7 @@ function Corner() {
       <RoundButton icon="mouse" label="Mouse speed" className="small" onClick={() => togglePanel('mouse')} />
       <RoundButton icon={quality} label={`Picture quality: ${quality}`} className="small" onClick={cycleQuality} />
       {screen !== 'title' && <RoundButton icon="home" label="Home" className="small" onClick={() => { hush(); setScreen('title'); }} />}
-      <RoundButton icon={muted ? 'muted' : 'sound'} label={muted ? 'Sound on' : 'Sound off'} className="small" onClick={toggleMute} />
+      <RoundButton icon={muted ? 'muted' : 'sound'} label={muted ? 'Sound on' : 'Sound off'} className="small" onClick={() => { if (!muted) hush(); toggleMute(); }} />
     </div>
   );
 }
@@ -157,13 +157,14 @@ function VerseCard({ id, onNext }: { id: keyof typeof VERSES; onNext: () => void
   const speaker = speakerOf(id);
   const face = speaker === 'jesus' ? DISCIPLES.length : DISCIPLES.findIndex((d) => d.id === speaker);
   const canRead = useSyncExternalStore(onVoices, () => localVoice() !== undefined);
+  const muted = useSettings((s) => s.muted);
   useEffect(() => hush, []);
   return (
     <section className="verse" role="dialog" aria-label={VERSES[id].label}>
       <div className="words">{face >= 0 && <span className="face"><Portrait index={face} /></span>}<p>{text}</p></div>
       <footer>
         <cite>{VERSES[id].label}</cite>
-        {canRead && <RoundButton icon="speaker" label="Read aloud" className="small ink" onClick={() => readAloud(text)} />}
+        {canRead && !muted && <RoundButton icon="speaker" label="Read aloud" className="small ink" onClick={() => readAloud(text)} />}
         <RoundButton icon="play" label="Continue" className="next" onClick={onNext} />
       </footer>
     </section>
