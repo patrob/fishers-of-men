@@ -1,11 +1,12 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { BEATS, stepCount } from '../data/beats';
 import { DISCIPLES } from '../data/disciples';
+import { heroOf, nextOf, roadOf } from '../data/roads';
 import { VERSES, speakerOf, verseText } from '../data/scripture';
 import { beatOf, isEnding, stepOf } from '../game/machine';
 import { player } from '../game/runtime';
 import { useSettings } from '../game/settings';
-import { canOpenPanel, pressAction, useGame, useStory } from '../game/store';
+import { canOpenPanel, pressAction, resumeBeat, useDisciple, useGame, useProgress, useStory } from '../game/store';
 import { Icon, type UiIcon } from './Icon';
 import { MapCard } from './MapCard';
 import { Portrait } from './Portrait';
@@ -19,11 +20,13 @@ function RoundButton({ icon, label, onClick, className = '' }: { icon: UiIcon; l
 
 export function Overlay() {
   const screen = useGame((s) => s.screen);
+  const mouse = useGame((s) => s.panel === 'mouse');
   return (
     <>
       {screen === 'title' && <Title />}
       {screen === 'select' && <Select />}
       {screen === 'play' && <Play />}
+      {mouse && <Panel kind="mouse" />}
       <Corner />
       <Caught />
     </>
@@ -32,16 +35,15 @@ export function Overlay() {
 
 function Corner() {
   const screen = useGame((s) => s.screen);
-  const muted = useGame((s) => s.muted);
-  const toggleMute = useGame((s) => s.toggleMute);
   const setScreen = useGame((s) => s.setScreen);
   const togglePanel = useGame((s) => s.togglePanel);
   const panels = useGame(canOpenPanel);
-  const { quality, cycleQuality } = useSettings();
+  const { quality, cycleQuality, muted, toggleMute } = useSettings();
   return (
     <div className="corner">
       {panels && <RoundButton icon="map" label="Town map" className="small" onClick={() => togglePanel('map')} />}
       {panels && <RoundButton icon="log" label="Mission log" className="small" onClick={() => togglePanel('log')} />}
+      <RoundButton icon="mouse" label="Mouse speed" className="small" onClick={() => togglePanel('mouse')} />
       <RoundButton icon={quality} label={`Picture quality: ${quality}`} className="small" onClick={cycleQuality} />
       {screen !== 'title' && <RoundButton icon="home" label="Home" className="small" onClick={() => { hush(); setScreen('title'); }} />}
       <RoundButton icon={muted ? 'muted' : 'sound'} label={muted ? 'Sound on' : 'Sound off'} className="small" onClick={toggleMute} />
@@ -49,7 +51,7 @@ function Corner() {
   );
 }
 
-/** A short fade to dark when a guard sends Peter back. Nobody is hurt: he starts the walk again. */
+/** A short fade to dark when a guard sends the player back. Nobody is hurt: the walk starts again. */
 function Caught() {
   const caught = useGame((s) => s.caught);
   return caught > 0 ? <div key={caught} className="caught" role="status" aria-label="Seen. Try again."><Icon id="eye" /></div> : null;
@@ -87,7 +89,9 @@ function Title() {
 }
 
 function Select() {
-  const { discipleId, choose, playBeat, progress } = useGame();
+  const { discipleId, choose, playBeat } = useGame();
+  const { furthest, resume } = useProgress();
+  const road = roadOf(useDisciple()).map((beat) => [beat, BEATS[beat]!] as const);
   return (
     <main className="select">
       <div className="cast" role="radiogroup" aria-label="Choose a disciple">
@@ -99,11 +103,11 @@ function Select() {
         ))}
       </div>
       <nav className="chapters" aria-label="Chapters">
-        {BEATS.map((b, i) => (
-          <button key={b.id} className={`chapter ${i === progress.resume ? 'here' : ''}`} disabled={i > progress.furthest} aria-label={`${i + 1}. ${b.title}`} onClick={() => playBeat(i)}><Icon id={i > progress.furthest ? 'lock' : b.icon} /></button>
+        {road.map(([beat, b], i) => (
+          <button key={b.id} className={`chapter ${i === resume ? 'here' : ''}`} disabled={i > furthest} aria-label={`${i + 1}. ${b.title}`} title={b.title} onClick={() => playBeat(beat)}><Icon id={i > furthest ? 'lock' : b.icon} /></button>
         ))}
       </nav>
-      <RoundButton icon="play" label="Start" className="huge" onClick={() => playBeat(progress.resume)} />
+      <RoundButton icon="play" label="Start" className="huge" onClick={() => playBeat(resumeBeat(useGame.getState()))} />
     </main>
   );
 }
@@ -134,13 +138,14 @@ function Play() {
           )}
         </div>
       )}
-      {playing && story.beat === 0 && story.step === 0 && story.done.length === 0 && <div className="keys" aria-label="Arrow keys to move, space to act"><kbd>↑</kbd><span><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>}
-      {playing && walking && (step.sweep || step.patrols) && <div className="tips" aria-label="Space to jump or climb, Shift to run, M for the map"><Key keys="Space" icon="climb" /><Key keys="Shift" icon="run" /><Key keys="M" icon="map" /></div>}
+      {playing && roadOf(heroOf(story.beat))[0] === story.beat && story.step === 0 && story.done.length === 0 && <div className="keys" aria-label="Arrow keys to move, space to act"><kbd>↑</kbd><span><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div>}
+      {playing && walking && (step.sweep || step.patrols || step.targets.some(([, , y = 0]) => y > 2)) && <div className="tips" aria-label="Space to jump or climb, Shift to run, M for the map"><Key keys="Space" icon="climb" /><Key keys="Shift" icon="run" /><Key keys="M" icon="map" /></div>}
       {playing && step.patrols && <Sight />}
       {button && (
         <button className={`action ${ready ? 'ready' : ''}`} aria-label="Act" aria-disabled={!ready} onPointerDown={(e) => { e.preventDefault(); pressAction(); }}><Icon id={step.icon} /></button>
       )}
-      {playing && panel && <Panel kind={panel} />}
+      {playing && panel && panel !== 'mouse' && <Panel kind={panel} />}
+      {story.phase === 'note' && <NoteCard text={beatOf(story).note ?? ''} title={beatOf(story).title} onNext={() => send({ type: 'dismiss' })} />}
       {verse && <VerseCard key={verse} id={verse} onNext={() => send({ type: 'dismiss' })} />}
       {story.phase === 'beatDone' && (isEnding(story) ? <End /> : <Interlude />)}
     </>
@@ -165,27 +170,40 @@ function VerseCard({ id, onNext }: { id: keyof typeof VERSES; onNext: () => void
   );
 }
 
+/** Says, before the chapter starts, that it does not come from the Bible. */
+function NoteCard({ title, text, onNext }: { title: string; text: string; onNext: () => void }) {
+  return (
+    <section className="verse" role="dialog" aria-label="About this chapter">
+      <h2>{title}</h2>
+      <p>{text}</p>
+      <footer><cite>Church tradition</cite><RoundButton icon="play" label="Continue" className="next" onClick={onNext} /></footer>
+    </section>
+  );
+}
+
 function Interlude() {
   const story = useStory();
   const send = useGame((s) => s.send);
+  const next = nextOf(story.beat);
   return (
     <section className="interlude" role="dialog" aria-label="Chapter complete">
       <ol>
-        {BEATS.map((b, i) => <li key={b.id} className={i <= story.beat ? 'done' : i === story.beat + 1 ? 'up' : ''}><Icon id={b.icon} /></li>)}
+        {roadOf(heroOf(story.beat)).map((beat) => <li key={beat} className={beat <= story.beat ? 'done' : beat === next ? 'up' : ''}><Icon id={BEATS[beat]!.icon} /></li>)}
       </ol>
-      <h2>{BEATS[story.beat + 1]?.title}</h2>
+      {next !== undefined && <h2>{BEATS[next]!.title}</h2>}
       <RoundButton icon="play" label="Next" className="huge" onClick={() => send({ type: 'next' })} />
     </section>
   );
 }
 
 function End() {
+  const { beat } = useStory();
   const setScreen = useGame((s) => s.setScreen);
   // Give the mouse pointer back.
   useEffect(() => { if (document.pointerLockElement) document.exitPointerLock(); }, []);
   return (
     <main className="interlude end" aria-label="The end">
-      <ol>{BEATS.map((b) => <li key={b.id} className="done"><Icon id={b.icon} /></li>)}</ol>
+      <ol>{roadOf(heroOf(beat)).map((i) => <li key={i} className="done"><Icon id={BEATS[i]!.icon} /></li>)}</ol>
       <RoundButton icon="again" label="Play again" className="huge" onClick={() => setScreen('select')} />
     </main>
   );

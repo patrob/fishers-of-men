@@ -23,7 +23,7 @@ describe('scripture', () => {
     }
     const numbers = v.parts.map((p) => p.verse);
     const range = numbers.length > 1 ? `${numbers[0]}–${numbers.at(-1)}` : `${numbers[0]}`;
-    expect(v.label.toLowerCase()).toBe(`${v.book} ${v.chapter}:${range}`);
+    expect(v.label.toLowerCase().replace(/^1 /, '1')).toBe(`${v.book} ${v.chapter}:${range}`);
   });
 });
 
@@ -34,7 +34,7 @@ describe('disciples', () => {
     expect(DISCIPLES.some((d) => /judas/i.test(d.name))).toBe(false);
   });
 
-  it('lets only Peter be played in slice 1', () => {
-    expect(DISCIPLES.filter((d) => d.playable).map((d) => d.id)).toEqual(['peter']);
+  it('lets Peter and John be played, and keeps the other nine locked', () => {
+    expect(DISCIPLES.filter((d) => d.playable).map((d) => d.id)).toEqual(['peter', 'john']);
   });
 });

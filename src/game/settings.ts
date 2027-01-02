@@ -1,4 +1,4 @@
-// Picture quality. Saved on this device; it starts on High.
+// Picture quality, mouse speed and sound. Saved on this device.
 import { create } from 'zustand';
 import { warn } from './log';
 
@@ -26,30 +26,60 @@ export const PRESETS: Record<Quality, Preset> = {
   high: { dpr: [1, 1.25, 1.5], shadowMap: 4096, lod: [12, 34], crowd: 1, texture: 1024, anisotropy: 8, effects: true },
 };
 
-const KEY = 'fom.quality';
+/** How fast the mouse turns the camera: 1 is normal. */
+export const LOOK = { slowest: 0.25, fastest: 3, step: 0.25 } as const;
 
-function initial(): Quality {
-  const asked = new URLSearchParams(location.search).get('quality') as Quality | null;
-  if (asked && QUALITIES.includes(asked)) return asked;
+function read(key: string): string | null {
   try {
-    const saved = localStorage.getItem(KEY) as Quality | null;
-    if (saved && QUALITIES.includes(saved)) return saved;
+    return localStorage.getItem(key);
   } catch (error) {
-    warn('QUALITY_READ', error);
+    warn('SETTING_READ', error);
+    return null;
   }
-  return 'high';
+}
+function write(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    warn('SETTING_WRITE', error);
+  }
 }
 
-export const useSettings = create<{ quality: Quality; cycleQuality: () => void }>()((set, get) => ({
-  quality: initial(),
+const isQuality = (q: string | null): q is Quality => QUALITIES.includes(q as Quality);
+/** It starts on High. `?quality=low` in the address wins. */
+function firstQuality(): Quality {
+  const [asked, saved] = [new URLSearchParams(location.search).get('quality'), read('fom.quality')];
+  return isQuality(asked) ? asked : isQuality(saved) ? saved : 'high';
+}
+export const cleanLook = (n: number): number => (Number.isFinite(n) && n > 0 ? Math.min(LOOK.fastest, Math.max(LOOK.slowest, n)) : 1);
+
+interface Settings {
+  quality: Quality;
+  look: number;
+  muted: boolean;
+  cycleQuality: () => void;
+  setLook: (look: number) => void;
+  toggleMute: () => void;
+}
+
+export const useSettings = create<Settings>()((set, get) => ({
+  quality: firstQuality(),
+  look: cleanLook(Number(read('fom.look') ?? 1)),
+  muted: read('fom.muted') === 'yes',
   cycleQuality: () => {
     const quality = QUALITIES[(QUALITIES.indexOf(get().quality) + 1) % QUALITIES.length]!;
-    try {
-      localStorage.setItem(KEY, quality);
-    } catch (error) {
-      warn('QUALITY_WRITE', error);
-    }
+    write('fom.quality', quality);
     set({ quality });
+  },
+  setLook: (wanted) => {
+    const look = cleanLook(wanted);
+    write('fom.look', String(look));
+    set({ look });
+  },
+  toggleMute: () => {
+    const muted = !get().muted;
+    write('fom.muted', muted ? 'yes' : 'no');
+    set({ muted });
   },
 }));
 

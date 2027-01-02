@@ -19,8 +19,16 @@ const load = {
   pentecost: () => import('../beats/Pentecost'),
   church: () => import('../beats/Church'),
   prison: () => import('../beats/Prison'),
+  nets: () => import('../beats/Nets'),
+  mountain: () => import('../beats/Mountain'),
+  tomb: () => import('../beats/Tomb'),
+  gate: () => import('../beats/Gate'),
+  ephesus: () => import('../beats/Ephesus'),
 };
-const SCENES = { night: lazy(load.lake), catch: lazy(load.lake), loaves: lazy(load.loaves), pentecost: lazy(load.pentecost), church: lazy(load.church), prison: lazy(load.prison) } satisfies Record<BeatId, unknown>;
+const SCENES = {
+  night: lazy(load.lake), catch: lazy(load.lake), loaves: lazy(load.loaves), pentecost: lazy(load.pentecost), church: lazy(load.church), prison: lazy(load.prison),
+  nets: lazy(load.nets), mountain: lazy(load.mountain), tomb: lazy(load.tomb), gate: lazy(load.gate), ephesus: lazy(load.ephesus),
+} satisfies Record<BeatId, unknown>;
 
 const showFps = new URLSearchParams(location.search).has('fps');
 

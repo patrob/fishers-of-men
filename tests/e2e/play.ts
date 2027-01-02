@@ -35,8 +35,11 @@ export async function playChapter(page: Page): Promise<void> {
   await page.evaluate(() => window.__fom!.autopilot(true));
   await expect(async () => {
     const s = await state(page);
-    if (s.phase === 'verse') await press('Continue');
-    else if (s.kind === 'map') { if (await page.getByRole('button', { name: 'Travel to Caesarea' }).isVisible()) await press('Travel to Caesarea'); }
+    if (s.phase === 'verse' || s.phase === 'note') await press('Continue');
+    else if (s.kind === 'map') {
+      const city = page.getByRole('button', { name: /^Travel to / });
+      if (await city.isVisible()) await press((await city.getAttribute('aria-label'))!);
+    }
     else if (s.phase === 'play' && (s.kind === 'tap' || (s.near !== null && !s.acting))) await press('Act');
     expect((await state(page)).phase).toBe('beatDone');
   }).toPass({ intervals: [70], timeout: 200_000 });

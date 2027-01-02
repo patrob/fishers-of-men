@@ -1,11 +1,11 @@
 // World English Bible (public domain). tests/unit/content.test.ts checks every line against the
 // `world-english-bible` package, so never paraphrase here: only cut whole phrases from the ends.
 export interface Verse {
-  book: 'luke' | 'john' | 'acts';
+  book: 'mark' | 'luke' | 'john' | 'acts' | '1john';
   label: string;
   chapter: number;
   /** Whose words these are, if the card quotes someone. */
-  speaker?: 'jesus' | 'peter' | 'andrew';
+  speaker?: 'jesus' | 'peter' | 'andrew' | 'john';
   /** One entry per verse, in order, joined with a space on screen. */
   parts: ReadonlyArray<{ verse: number; text: string }>;
 }
@@ -49,6 +49,40 @@ export const VERSES = {
     [13, 'When Peter knocked at the door of the gate, a servant girl named Rhoda came to answer.'],
     [14, 'When she recognized Peter’s voice, she didn’t open the gate for joy, but ran in, and reported that Peter was standing in front of the gate.']),
   ledOut: v('acts', 'Acts 12:16', 12, [16, 'But Peter continued knocking. When they had opened, they saw him, and were amazed.']),
+
+  // John's road
+  comeAfterMe: said('jesus', v('mark', 'Mark 1:17', 1, [17, '“Come after me, and I will make you into fishers for men.”'])),
+  mending: v('mark', 'Mark 1:19', 1, [19, 'Going on a little further from there, he saw James the son of Zebedee, and John, his brother, who were also in the boat mending the nets.']),
+  calledThem: v('mark', 'Mark 1:20', 1, [20, 'Immediately he called them, and they left their father, Zebedee, in the boat with the hired servants, and went after him.']),
+  highMountain: v('mark', 'Mark 9:2', 9, [2, 'After six days Jesus took with him Peter, James, and John, and brought them up onto a high mountain privately by themselves, and he was changed into another form in front of them.']),
+  glistening: v('mark', 'Mark 9:3–4', 9,
+    [3, 'His clothing became glistening, exceedingly white, like snow, such as no launderer on earth can whiten them.'],
+    [4, 'Elijah and Moses appeared to them, and they were talking with Jesus.']),
+  goodToBeHere: said('peter', v('mark', 'Mark 9:5', 9, [5, '“Rabbi, it is good for us to be here. Let’s make three tents: one for you, one for Moses, and one for Elijah.”'])),
+  belovedSon: v('mark', 'Mark 9:7', 9, [7, 'A cloud came, overshadowing them, and a voice came out of the cloud, “This is my beloved Son. Listen to him.”']),
+  jesusOnly: v('mark', 'Mark 9:8', 9, [8, 'Suddenly looking around, they saw no one with them any more, except Jesus only.']),
+  takenAway: v('john', 'John 20:2', 20, [2, '“They have taken away the Lord out of the tomb, and we don’t know where they have laid him!”']),
+  outran: v('john', 'John 20:3–4', 20,
+    [3, 'Therefore Peter and the other disciple went out, and they went toward the tomb.'],
+    [4, 'They both ran together. The other disciple outran Peter, and came to the tomb first.']),
+  lookingIn: v('john', 'John 20:5', 20, [5, 'Stooping and looking in, he saw the linen cloths lying, yet he didn’t enter in.']),
+  peterEntered: v('john', 'John 20:6–7', 20,
+    [6, 'Then Simon Peter came, following him, and entered into the tomb. He saw the linen cloths lying,'],
+    [7, 'and the cloth that had been on his head, not lying with the linen cloths, but rolled up in a place by itself.']),
+  sawAndBelieved: v('john', 'John 20:8', 20, [8, 'So then the other disciple who came first to the tomb also entered in, and he saw and believed.']),
+  ninthHour: v('acts', 'Acts 3:1', 3, [1, 'Peter and John were going up into the temple at the hour of prayer, the ninth hour.']),
+  askedGifts: v('acts', 'Acts 3:3', 3, [3, 'Seeing Peter and John about to go into the temple, he asked to receive gifts for the needy.']),
+  lookAtUs: v('acts', 'Acts 3:4', 3, [4, 'Peter, fastening his eyes on him, with John, said, “Look at us.”']),
+  getUp: said('peter', v('acts', 'Acts 3:6', 3, [6, '“I have no silver or gold, but what I have, that I give you. In the name of Jesus Christ of Nazareth, get up and walk!”'])),
+  leapingUp: v('acts', 'Acts 3:7–8', 3,
+    [7, 'He took him by the right hand and raised him up. Immediately his feet and his ankle bones received strength.'],
+    [8, 'Leaping up, he stood and began to walk. He entered with them into the temple, walking, leaping, and praising God.']),
+  amazed: v('acts', 'Acts 3:9–10', 3,
+    [9, 'All the people saw him walking and praising God.'],
+    [10, 'They recognized him, that it was he who used to sit begging for gifts for the needy at the Beautiful Gate of the temple. They were filled with wonder and amazement at what had happened to him.']),
+  manyBelieved: v('acts', 'Acts 4:4', 4, [4, 'But many of those who heard the word believed, and the number of the men came to be about five thousand.']),
+  loveOneAnother: said('john', v('1john', '1 John 4:7', 4, [7, 'Beloved, let’s love one another, for love is of God; and everyone who loves has been born of God, and knows God.'])),
+  perfected: said('john', v('1john', '1 John 4:12', 4, [12, 'No one has seen God at any time. If we love one another, God remains in us, and his love has been perfected in us.'])),
 } as const satisfies Record<string, Verse>;
 
 export type VerseId = keyof typeof VERSES;

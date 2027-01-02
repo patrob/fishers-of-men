@@ -2,7 +2,12 @@
 
 Play as a disciple, before and after Pentecost. A third-person 3D browser game for children, and an experiment in building one with Claude Code.
 
-Peter's story in six chapters: the long night on the Sea of Galilee, the great catch, the loaves and fish, Pentecost in Jerusalem, a church in a house in Caesarea, and the night the prison gate opened. Climb towers, run across rooftops, hide in the market crowd and slip past the patrols. There is no combat, nobody is hurt, and nothing is tracked or sent anywhere.
+Two disciples can be played, and each keeps their own place.
+
+- **Peter**, in six chapters: the long night on the Sea of Galilee, the great catch, the loaves and fish, Pentecost in Jerusalem, a church in a house in Caesarea, and the night the prison gate opened.
+- **John**, in five: mending nets when Jesus calls, the bright mountain, the race to the empty tomb, the Beautiful Gate, and a house in Ephesus. The last comes from church tradition, not the Bible, and the game says so.
+
+Climb towers, run across rooftops, hide in the market crowd and slip past the patrols. There is no combat, nobody is hurt, and nothing is tracked or sent anywhere.
 
 ![Jerusalem](docs/jerusalem.jpg)
 
@@ -28,7 +33,7 @@ Open the `Local` address in Chrome or Safari on this computer.
 
 Running off a roof leaps the gap if there is something to land on. Three or more townspeople close by hide you from the guards. If a guard does see you, the walk starts again.
 
-The button with three bars changes the picture quality: Low, Medium or High. It starts on High. Add `?fps` to the address to see the frame rate.
+The button with three bars changes the picture quality: Low, Medium or High. It starts on High. The button with a mouse sets how fast the camera turns, and the one with a note mutes the sound. All three are remembered. Add `?fps` to the address to see the frame rate.
 
 ## Work on it
 

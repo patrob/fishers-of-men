@@ -7,11 +7,11 @@ const start = async (page: Page) => {
   await expect.poll(async () => (await state(page)).ready).toBe(true);
 };
 
-test('only Peter can be chosen, and the other ten are waiting', async ({ page }) => {
+test('Peter and John can be chosen, and the other nine are waiting', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('radio')).toHaveCount(11);
-  await expect(page.getByRole('radio', { disabled: false })).toHaveCount(1);
+  await expect(page.getByRole('radio', { disabled: false })).toHaveCount(2);
   await expect(page.getByRole('radio', { name: 'Peter' })).toBeChecked();
 });
 

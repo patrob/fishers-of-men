@@ -1,8 +1,8 @@
 import { useFrame } from '@react-three/fiber';
-import { CuboidCollider, CylinderCollider, RigidBody, useRapier } from '@react-three/rapier';
+import { CuboidCollider, CylinderCollider, RigidBody, TrimeshCollider, useRapier } from '@react-three/rapier';
 import { Ecctrl, type EcctrlHandle } from 'ecctrl';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Group } from 'three';
+import type { BufferGeometry, Group } from 'three';
 import type { BeatDef } from '../data/beats';
 import type { Look } from '../data/disciples';
 import { TUNING } from '../data/tuning';
@@ -31,12 +31,12 @@ const frozen = { until: 0 };
  * Puts the player at the start when a scene mounts. If this visit is already under way (the canvas is rebuilt when the
  * picture quality changes), they stay where they are. Returns a check for "is this scene still the current one?"
  */
-function useVisit({ start: [x, z] }: BeatDef, heading = Math.PI): () => boolean {
+function useVisit({ start: [x, z, y = 0] }: BeatDef, heading = Math.PI): () => boolean {
   const [run] = useState(() => useGame.getState().run);
   useLayoutEffect(() => {
-    if (player.run !== run) Object.assign(player, { x, z, y: 0, heading, run });
+    if (player.run !== run) Object.assign(player, { x, z, y, heading, run });
     Object.assign(player, { speed: 0, move: 'ground', blended: false, seen: 0, canClimb: false });
-  }, [x, z, heading, run]);
+  }, [x, z, y, heading, run]);
   return () => useGame.getState().run === run;
 }
 
@@ -56,11 +56,11 @@ function chooseClip(actor: Actor, gesture: ClipName | undefined, airborne: numbe
 }
 
 /** The player on foot: an Ecctrl capsule that also climbs walls, pulls itself over ledges and leaps gaps. */
-export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carrying }: { beat: BeatDef; gesture?: ClipName | undefined; gestureRate?: number; heading?: number; carrying?: ReactNode }) {
+export function Walker({ beat, gesture, gestureRate = 1, heading = Math.PI, carrying, look: dressed }: { beat: BeatDef; /** Overrides how the disciple looks, for a chapter set years later. */ look?: Look; gesture?: ClipName | undefined; gestureRate?: number; heading?: number; carrying?: ReactNode }) {
   const handle = useRef<EcctrlHandle>(null);
   const { look } = useDisciple();
-  const actor = useActor(look, { x: beat.start[0], z: beat.start[1], heading, clip: gesture ?? 'idle', time: 0 });
-  const [from] = useState(() => (player.run === useGame.getState().run ? [player.x, player.y, player.z] as const : [beat.start[0], 0, beat.start[1]] as const));
+  const actor = useActor(dressed ?? look, { x: beat.start[0], y: beat.start[2] ?? 0, z: beat.start[1], heading, clip: gesture ?? 'idle', time: 0 });
+  const [from] = useState(() => (player.run === useGame.getState().run ? [player.x, player.y, player.z] as const : [beat.start[0], beat.start[2] ?? 0, beat.start[1]] as const));
   const current = useVisit(beat, heading);
   const { world, rapier } = useRapier();
   const feeler = useMemo(() => new Feeler(world, rapier), [world, rapier]);
@@ -238,8 +238,14 @@ export const Block = ({ at: [x, y, z], size: [w, h, d] }: { at: readonly [number
   <CuboidCollider args={[w / 2, h / 2, d / 2]} position={[x, y + h / 2, z]} collisionGroups={GROUP.solid} />
 );
 
+/** Uneven ground to walk on, from the same geometry that is drawn. */
+export function Ground({ geometry }: { geometry: BufferGeometry }) {
+  const args = useMemo<[Float32Array, Uint32Array]>(() => [Float32Array.from(geometry.attributes['position']!.array), Uint32Array.from(geometry.index!.array)], [geometry]);
+  return <RigidBody type="fixed" colliders={false}><TrimeshCollider args={args} collisionGroups={GROUP.solid} /></RigidBody>;
+}
+
 /** Makes people solid, so nobody walks through them. They cannot be climbed. */
-export const Solid = ({ at }: { at: ReadonlyArray<readonly [number, number]> }) => at.map(([x, z]) => <CylinderCollider key={`${x},${z}`} args={[1, 0.38]} position={[x, 1, z]} collisionGroups={GROUP.people} />);
+export const Solid = ({ at }: { at: ReadonlyArray<readonly [x: number, z: number, y?: number]> }) => at.map(([x, z, y = 0]) => <CylinderCollider key={`${x},${z}`} args={[1, 0.38]} position={[x, y + 1, z]} collisionGroups={GROUP.people} />);
 
 /** The player in a boat: simple steering with a little glide. `load` (0..1) makes it ride lower. */
 export function Boat({ beat, gesture, mate, load = 0, children }: { beat: BeatDef; gesture?: ClipName | undefined; mate: Look; load?: number; children?: ReactNode }) {

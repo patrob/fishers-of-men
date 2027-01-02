@@ -19,9 +19,9 @@ export const dove = { x: 0, y: 0, z: 0, heading: 0, flying: false };
 
 /**
  * Third person. The player turns it; it stays out of walls, and it drifts round behind a turning runner.
- * While a verse is open it frames `focus` (the speaker) past the player's shoulder. A vantage point sends it round with the dove.
+ * While a verse is open it frames `focus` (the speaker) past the player's shoulder, or from `stand` in a room too small for that. A vantage point sends it round with the dove.
  */
-export function CameraRig({ boat = false, focus, yaw = 0 }: { boat?: boolean; focus?: readonly [number, number, number] | undefined; yaw?: number }) {
+export function CameraRig({ boat = false, focus, stand, yaw = 0 }: { boat?: boolean; focus?: readonly [number, number, number] | undefined; stand?: readonly [number, number, number]; yaw?: number }) {
   const { camera, size, gl } = useThree();
   const { world, rapier } = useRapier();
   const feeler = useMemo(() => new Feeler(world, rapier), [world, rapier]);
@@ -85,7 +85,10 @@ export function CameraRig({ boat = false, focus, yaw = 0 }: { boat?: boolean; fo
       from.set(fx + ux * r + uz * 1.5, Math.max(fy, player.y) + (boat ? 2.5 : 1.9), fz + uz * r - ux * 1.5);
       // A card covers the lower part of the screen, so look a little low to lift the people above it.
       to.set(fx + ux * d * 0.3, fy + (story.phase === 'verse' ? 0.72 : 1.3), fz + uz * d * 0.3);
-      if (!boat) {
+      if (stand) {
+        from.set(...stand);
+        to.set(fx, fy + 0.6, fz);
+      } else if (!boat) {
         // Stay on this side of any pillar or wall between the camera and the people.
         const [cx, cy, cz] = [from.x - to.x, from.y - to.y - 0.7, from.z - to.z];
         const l = Math.hypot(cx, cy, cz);

@@ -1,26 +1,21 @@
 // Beat 5: Caesarea by the sea (Acts 10), and a church that meets in a house (Acts 2:46).
-import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
-import type { PointLight } from 'three';
-import type { BeatDef, Spot3, Vec2 } from '../data/beats';
+import type { BeatDef, Vec2 } from '../data/beats';
 import { NATIONS, TOWNSFOLK, type Look } from '../data/disciples';
 import { CAESAREA } from '../data/towns';
-import { TUNING } from '../data/tuning';
 import { isPast, stepOf } from '../game/machine';
-import { player } from '../game/runtime';
 import { useStory } from '../game/store';
 import { BoatModel } from '../scene/BoatModel';
 import { addColumn, addHall, addStall, terrain, type Room } from '../scene/buildings';
 import { CameraRig } from '../scene/CameraRig';
 import { Dove } from '../scene/Dove';
 import { HallWalls } from '../scene/Jerusalem';
+import { Lamp } from '../scene/Lamp';
 import { Markers } from '../scene/Marker';
 import { Mood } from '../scene/Mood';
 import { Arena, Block, Walker } from '../scene/Movers';
 import { Effect, ParticleField } from '../scene/Particles';
-import { play } from '../scene/people/actors';
 import { Crowd, type Member } from '../scene/people/Crowd';
-import { useActor } from '../scene/people/Person';
+import { Mate, Trail } from '../scene/people/Mate';
 import { Plants, Props } from '../scene/Props';
 import { Shape, useDisposable } from '../scene/shape';
 import { Small } from '../scene/Small';
@@ -40,56 +35,6 @@ const PASSERS: readonly Member[] = ([[-10.4, 5.2, 1.5, 1], [10.5, 3.3, -1.5, 3],
   .map(([x, z, heading, look]) => ({ x, z, heading, look, pose: 'stand' }));
 const PILLARS = [-12.2, 12.3].flatMap((x) => [11.5, 7.5, 3.5, -0.5, -4.5].map((z) => [x, z] as const));
 
-type Whereabouts = 'waiting' | 'following' | 'seated';
-
-/** A neighbour who waits, then walks in Peter's footsteps, then finds a seat. */
-function Friend({ look, home: [hx, hz], seat, order, place, glad }: { look: Look; home: Spot3; seat: Vec2; order: number; place: Whereabouts; glad: boolean }) {
-  const actor = useActor(look, { x: hx, z: hz, heading: Math.atan2(-hx, 6) });
-  const speed = useRef(0);
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, TUNING.maxFrame);
-    const [gx, gz] = place === 'waiting' ? [hx, hz] : place === 'seated' ? seat : footsteps.at(order);
-    const [dx, dz] = [gx - actor.x, gz - actor.z];
-    const d = Math.hypot(dx, dz);
-    const goal = d < 0.12 ? 0 : Math.min(TUNING.sprintSpeed * 0.95, d * 3);
-    speed.current += (goal - speed.current) * (1 - Math.exp(-8 * dt));
-    if (d > 0.01) {
-      const move = Math.min(d, speed.current * dt);
-      actor.x += (dx / d) * move;
-      actor.z += (dz / d) * move;
-    }
-    const v = speed.current;
-    const seated = place === 'seated' && v < 0.3;
-    const face = v > 0.4 ? Math.atan2(dx, dz) : place === 'seated' ? Math.atan2(TABLE[0] - actor.x, TABLE[1] - actor.z) : Math.atan2(player.x - actor.x, player.z - actor.z);
-    actor.heading += Math.atan2(Math.sin(face - actor.heading), Math.cos(face - actor.heading)) * (1 - Math.exp(-6 * dt));
-    if (seated) play(actor, glad ? 'groundGlad' : 'ground', { fade: 0.5 });
-    else if (v < 0.35) play(actor, 'idle');
-    else if (v < 2.1) play(actor, 'walk', { rate: v / 1.45 });
-    else play(actor, 'jog', { rate: v / 3.7 });
-  }, -3);
-  return null;
-}
-
-/** Peter's trail, one point every 40 cm. */
-const footsteps = {
-  points: [] as Vec2[],
-  record() {
-    const last = this.points[0];
-    if (!last || Math.hypot(last[0] - player.x, last[1] - player.z) > 0.4) this.points = [[player.x, player.z] as Vec2, ...this.points].slice(0, 40);
-  },
-  at(order: number): Vec2 {
-    return this.points[Math.min(this.points.length - 1, 3 + order * 3)] ?? [player.x, player.z];
-  },
-};
-
-function Lamp({ lit }: { lit: boolean }) {
-  const light = useRef<PointLight>(null);
-  useFrame(({ clock }) => {
-    if (light.current) light.current.intensity = (lit ? 30 : 0) * (1 + Math.sin(clock.elapsedTime * 7) * 0.05);
-  });
-  return <pointLight ref={light} position={[0, 2.4, -9.4]} color="#ffb35c" distance={13} decay={1.8} />;
-}
-
 export default function Church({ beat }: { beat: BeatDef }) {
   const story = useStory();
   const step = stepOf(story)?.id;
@@ -98,8 +43,6 @@ export default function Church({ beat }: { beat: BeatDef }) {
   const joined = all ? invite.targets.map((_, i) => i) : step === 'invite' ? story.done : [];
   const home = isPast(story, 'home');
   const shared = isPast(story, 'breakBread');
-  useLayoutEffect(() => void (footsteps.points = []), []);
-  useFrame(() => footsteps.record());
 
   const ground = useDisposable(() => terrain({ w: 110, d: 110, at: [41, -2], step: 3, height: () => 0, color: (x, _y, z) => (Math.sin(x * 0.31) * Math.sin(z * 0.27) > 0.1 ? '#f6ead2' : '#e2d3b4') }, 4.2), []);
   const city = useDisposable(() => {
@@ -138,12 +81,13 @@ export default function Church({ beat }: { beat: BeatDef }) {
       </Arena>
       <Walker beat={beat} gesture={story.acting !== null ? (step === 'breakBread' ? 'bless' : step === 'lookout' ? 'praise' : 'talk') : shared ? 'praise' : undefined} />
       {invite.targets.map((t, i) => (
-        <Friend key={i} look={FRIENDS[i]!} home={t} seat={SEATS[i]!} order={joined.indexOf(i)} place={home ? 'seated' : joined.includes(i) ? 'following' : 'waiting'} glad={shared} />
+        <Mate key={i} look={FRIENDS[i]!} at={t} route={home ? [SEATS[i]!] : joined.includes(i) ? 'trail' : [t]} order={joined.indexOf(i)} face={home ? TABLE : undefined} rest={home ? (shared ? 'groundGlad' : 'ground') : 'idle'} />
       ))}
       <Crowd looks={TOWNSFOLK} members={HOSTS} glad={() => shared} />
       <Crowd looks={NATIONS} members={PASSERS} />
+      <Trail />
       <Dove />
-      <Lamp lit={all} />
+      <Lamp at={[0, 2.4, -9.4]} power={all ? 30 : 0} />
       <Small name="loaf" at={shared ? [[-0.9, -9.8, 1, 0.3, 0.46], [-0.35, -10.1, 1, 1, 0.46], [0.3, -9.75, 1, 2, 0.46], [0.95, -10, 1, 1.4, 0.46]] : [[0, -9.9, 1.7, 0.4, 0.46]]} />
       <Props name="bowl" at={[[-1.1, -10.3, 1, 0, 0.45], [1.15, -9.55, 1, 0, 0.45]]} />
       <Props name="jug" at={[[0.5, -10.35, 0.9, 1, 0.45]]} />

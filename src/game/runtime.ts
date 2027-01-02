@@ -1,6 +1,7 @@
 // Values that change every frame. They live outside React so that moving never re-renders the tree.
 import { TUNING } from '../data/tuning';
 import { warn } from './log';
+import { useSettings } from './settings';
 
 export type Move = 'ground' | 'air' | 'climb' | 'vault';
 
@@ -42,6 +43,8 @@ export interface KeyActions { action: () => void; map: () => void; log: () => vo
 
 export function listenToKeys({ action, map, log }: KeyActions): () => void {
   const down = (e: KeyboardEvent) => {
+    // Arrow keys on a slider move the slider.
+    if (e.target instanceof HTMLInputElement) return;
     if (e.code in AXIS || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
       held.add(e.code);
       if (e.code in AXIS) e.preventDefault();
@@ -82,7 +85,7 @@ export function listenToLook(canvas: HTMLCanvasElement): () => void {
     if (document.pointerLockElement !== canvas) void Promise.resolve(canvas.requestPointerLock()).catch((error: unknown) => warn('POINTER_LOCK', error));
   };
   const move = (e: PointerEvent) => {
-    if (document.pointerLockElement === canvas) lookBy(e.movementX, e.movementY, TUNING.camera.lookSpeed);
+    if (document.pointerLockElement === canvas) lookBy(e.movementX, e.movementY, TUNING.camera.lookSpeed * useSettings.getState().look);
   };
   canvas.addEventListener('pointerdown', down);
   window.addEventListener('pointermove', move);

@@ -31,7 +31,8 @@ export const DISCIPLES: readonly Disciple[] = [
     look: { body: 'peter', robe: '#4d7387', mantle: '#b9853a', skin: SKIN.a, hair: '#54463b', hairStyle: 'short', beard: true } },
   { id: 'andrew', name: 'Andrew', playable: false, beats: [], look: { robe: '#5d7d4a', mantle: '#c9b48a', skin: SKIN.a, hair: '#5a3d28', hairStyle: 'long', beard: true } },
   { id: 'james', name: 'James', playable: false, beats: [], look: { robe: '#a5573c', mantle: '#e0cfa6', skin: SKIN.b, hair: '#2f2019', hairStyle: 'short', beard: true } },
-  { id: 'john', name: 'John', playable: false, beats: [], look: { robe: '#4f8a72', mantle: '#c4574a', skin: SKIN.c, hair: '#6b4427', hairStyle: 'long' } },
+  { id: 'john', name: 'John', playable: true, beats: ['nets', 'mountain', 'tomb', 'gate', 'ephesus'],
+    look: { robe: '#4f8a72', mantle: '#c4574a', skin: SKIN.c, hair: '#6b4427', hairStyle: 'long' } },
   { id: 'philip', name: 'Philip', playable: false, beats: [], look: { robe: '#c98f4a', mantle: '#566b87', skin: SKIN.b, hair: '#3c2a1e', hairStyle: 'short' } },
   { id: 'bartholomew', name: 'Bartholomew', playable: false, beats: [], look: { robe: '#d8cdb4', mantle: '#7b4f6b', skin: SKIN.a, hair: '#241a15', hairStyle: 'short', beard: true } },
   { id: 'matthew', name: 'Matthew', playable: false, beats: [], look: { robe: '#7a5a8c', mantle: '#d9b76a', skin: SKIN.c, hair: '#4a3626', hairStyle: 'cloth', cloth: '#e9dfc8', beard: true } },
@@ -41,7 +42,19 @@ export const DISCIPLES: readonly Disciple[] = [
   { id: 'simon-zealot', name: 'Simon the Zealot', playable: false, beats: [], look: { robe: '#556a9a', mantle: '#d7c596', skin: SKIN.b, hair: '#1f1713', hairStyle: 'cloth', cloth: '#b8483f', beard: true } },
 ];
 
+/** John in Ephesus, years later. Same colours, grey hair. */
+export const ELDER_JOHN: Look = { ...DISCIPLES[3]!.look, hair: '#b9b2a6', beard: true };
+
 export const JESUS_LOOK: Look = { body: 'jesus', robe: '#efe6d3', mantle: '#8a3b34', skin: SKIN.a, hair: '#4a3222', hairStyle: 'long', beard: true };
+
+/** On the mountain, when his clothes became "exceedingly white, like snow" (Mark 9:3). */
+export const JESUS_SHINING: Look = { ...JESUS_LOOK, robe: '#ffffff', mantle: '#ffffff' };
+export const MOSES: Look = { robe: '#d9cdb4', mantle: '#b7a98c', skin: SKIN.b, hair: '#d8d4cb', hairStyle: 'long', beard: true, longBeard: true };
+export const ELIJAH: Look = { robe: '#b59a78', mantle: '#7d684f', skin: SKIN.a, hair: '#a8a198', hairStyle: 'long', beard: true, longBeard: true };
+export const ZEBEDEE: Look = { robe: '#8d8560', mantle: '#c9b48a', skin: SKIN.b, hair: '#b5ada0', hairStyle: 'cloth', cloth: '#e2d6ba', beard: true, longBeard: true };
+export const MARY_MAGDALENE: Look = { body: 'woman', robe: '#9a5a6c', mantle: '#d8c19a', skin: SKIN.a, hair: '#3a2a20', hairStyle: 'cloth', cloth: '#e7d6c0' };
+/** The man at the Beautiful Gate. */
+export const HEALED_MAN: Look = { robe: '#b8a684', skin: SKIN.b, hair: '#3a2b20', hairStyle: 'short', beard: true };
 
 /** Everyday people for crowds: mixed ages, men and women. */
 export const TOWNSFOLK: readonly Look[] = [
